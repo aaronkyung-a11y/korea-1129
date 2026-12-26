@@ -48,7 +48,7 @@ const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t
   *title(a,b){UI.black(1,a+(b?'\n'+b:''));yield 3;UI.black(0)},
   al(tag){let n=0;for(const m of men)if(m.side==='E'&&!m.dead&&(!tag||m.tag===tag))n++;return n},
   /* 물결처럼 밀려오는 적. o:{n,max,types,at,mode,goal,left,every} */
-  *wave(o){let s=0;const mx=Math.round(o.max*[.75,1,1.15][OPT.diff]*[.8,1,1][OPT.q]),n=Math.round(o.n*[.8,1,1.15][OPT.diff]);const tag=o.tag||'w';while(s<n){if(this.al(tag)<mx){const g=Math.min(o.grp||3,n-s,mx-this.al(tag));for(let i=0;i<g;i++){const p=o.at(s);const e=new Man('E',pick(o.types),p[0]+R(-2,2),p[1]+R(-2,2),{mode:o.mode||'assault',tag,goal:o.goal?.(),spd:R(.92,1.1),...(o.o||{})});if(o.stop)e.stop=o.stop;e.wv=.01;s++}}yield o.every??1.4;o.each?.(s)}yield()=>this.al(tag)<=(o.left??0);},
+  *wave(o){let s=0;const mx=Math.round(o.max*[.75,1,1.15][OPT.diff]*[.8,1,1][OPT.q]),n=Math.round(o.n*[.8,1,1.15][OPT.diff]);const tag=o.tag||'w';while(s<n){if(this.al(tag)<mx){const g=Math.min(o.grp||3,n-s,mx-this.al(tag));for(let i=0;i<g;i++){const p=o.at(s);const e=put('E',pick(o.types),p[0]+R(-2,2),p[1]+R(-2,2),{mode:o.mode||'assault',tag,goal:o.goal?.(),spd:R(.92,1.1),...(o.o||{})});if(o.stop)e.stop=o.stop;e.wv=.01;s++}}yield o.every??1.4;o.each?.(s)}yield()=>this.al(tag)<=(o.left??0);},
   tick(dt){this.t+=dt;this.dt=dt;for(let i=this.tm.length-1;i>=0;i--){const t=this.tm[i];if((t[0]-=dt)<=0){this.tm.splice(i,1);t[1]()}}
     if(this.over){if((this.fT-=dt)<0&&this.fT>-9){this.fT=-99;UI.die(this.failT)}}
     else{for(let i=0;i<this.co.length;i++){const c=this.co[i];if(typeof c.w==='number'){c.w-=dt;if(c.w>0)continue}else if(c.w&&!c.w())continue;const r=c.g.next();if(r.done){this.co.splice(i--,1)}else c.w=r.value??0}
@@ -61,7 +61,7 @@ const facts=['춘천의 7연대는 사흘을 버텼다.','328고지는 12일 동
 const UI={from:null,
   hide(){for(const e of document.querySelectorAll('.ov'))e.hidden=true;$('#skip').hidden=true},
   show(id){this.hide();$(id).hidden=false},
-  black(k,t){const b=$('#blk');b.style.opacity=k;if(t!==undefined)b.firstChild.textContent=t},
+  black(k,t){this.dk=k>0;if(!k)this.dT=U.uTime.value;const b=$('#blk');b.style.opacity=k;if(t!==undefined)b.firstChild.textContent=t},
   menu(){Lv.stop();Lv.over=false;this.hide();this.black(1,'');setTimeout(()=>{menuScene();this.show('#menu');this.black(0);const a=store.get('at',null);$('#mGo').textContent=a&&(a[0]||a[1])?`이어서 · ${a[0]+1}장 ${CH[Math.min(a[0],CH.length-1)].t}`:'처음부터';$('#ld').hidden=true;MU.set('menu')},30)},
   sel(){this.show('#sel');const c=$('#cs'),mx=OPT.all?99:store.get('max',0);c.innerHTML='';CH.forEach((h,i)=>{const b=document.createElement('button');const lk=i>mx;b.className=lk?'lk':'';b.style.backgroundImage=THUMB[i]?`url(${THUMB[i]})`:`linear-gradient(160deg,${h.tone||'#4a5550'},#12181a)`;b.innerHTML=`<small></small><b></b><em></em>`;b.children[0].textContent=h.d;b.children[1].textContent=`${i+1}. ${h.t}`;b.children[2].textContent=lk?'앞 장을 마치면 열린다':h.p;b.onclick=()=>{if(!lk)this.brief(i,0)};c.append(b)})},
   brief(i,ph=0){const h=CH[i];A.init();MU.set('sad');A.play('cloth',{g:.8,rv:0});this.show('#brf');this.bi=i;this.bp=ph;$('#pg .n').scrollTop=0;$('#pg h3').textContent=`${i+1}장. ${h.t}`;$('#pg .m').textContent=`${h.d}  ·  ${h.p}  ·  ${h.u}`;const n=$('#pg .n');clearInterval(this.pn);let k=0;const tx=h.note;n.textContent='';const step=()=>{k+=2;n.textContent=tx.slice(0,k);if(k%6===0)A.play('pen',{g:.8,rv:0,v:.3});if(k>=tx.length)clearInterval(this.pn)};this.pn=setInterval(step,50);n.onclick=()=>{clearInterval(this.pn);n.textContent=tx};

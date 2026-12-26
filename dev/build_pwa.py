@@ -2,7 +2,7 @@
 """설치되는 앱(PWA)판을 만든다: src + pwa → index.html, sw.js, manifest.webmanifest, VERSION, versions/
 쓰는 법: python3 dev/build_pwa.py dev/src dev/pwa ."""
 import sys, os, json, hashlib, re
-VER = '0.2.0'; TAG = 'v0.2'
+VER = '0.2.1'; TAG = 'v0.2.1'
 SRC, PWA, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
 URL = 'https://aaronkyung-a11y.github.io/korea-1129/'
 DESC = '수첩 한 권이 다섯 병사의 손을 거친다. 1950년 6월 25일부터 1953년 7월 27일까지, 6·25 전쟁을 일곱 장으로 걷는 1인칭 캠페인 게임.'
