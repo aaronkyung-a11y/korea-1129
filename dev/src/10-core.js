@@ -68,6 +68,8 @@ const A={ctx:null,buf:{},on:false,voices:0,
     click('pin',[[0,3400,.5,60],[.07,2700,.3,60]],.3);click('step',[[0,90,.42,42],[.03,140,.18,70]],.18);click('cloth',[[0,260,.14,22]],.25);
     S('snow',.24,(d,sr,N)=>{let l=0;for(let i=0;i<N;i++){const t=i/sr;l+=(W()-l)*.34;d[i]=l*(Math.random()<.5?1:.35)*Math.sin(PI*clamp(t/.24))*.6}});
     S('mud',.26,(d,sr,N)=>{let l=0;for(let i=0;i<N;i++){const t=i/sr;l+=(W()-l)*lerp(.05,.28,t/.26);d[i]=l*Math.sin(PI*clamp(t/.26))*.9}});
+    S('splash',.7,(d,sr,N)=>{let l=0;for(let i=0;i<N;i++){const t=i/sr;l+=(W()-l)*lerp(.5,.12,t/.7);d[i]=l*1.1*Math.min(1,t*60)*Math.exp(-t*6)*(.7+.3*Math.sin(t*90))}});
+    S('ramp',1.1,(d,sr,N)=>{let l=0;for(let i=0;i<N;i++){const t=i/sr;l+=(W()-l)*.2;const c=(t*22%1);d[i]=Math.tanh((t<.55?l*1.2*Math.exp(-c*7)+Math.sin(TAU*640*t)*.12*Math.exp(-c*9):0)+(t>.56?(l*2.4+Math.sin(TAU*74*(t-.56))*1.5+Math.sin(TAU*431*t)*.4)*Math.exp(-(t-.56)*9):0))*.9}});
     S('whiz',.34,(d,sr,N)=>{let l=0,b=0;for(let i=0;i<N;i++){const t=i/sr,f=TAU*lerp(5200,1300,t/.34)/sr;l+=f*b;b+=f*(W()-l-.35*b);d[i]=clamp(b*.7,-1,1)*Math.sin(PI*Math.pow(t/.34,.5))*.7}});
     S('crack',.16,(d,sr,N)=>{for(let i=0;i<N;i++){const t=i/sr;d[i]=(W()*Math.exp(-t*190)+Math.sin(TAU*2600*t*(1-t*2))*.3*Math.exp(-t*50))*.75}});
     S('hitdirt',.22,(d,sr,N)=>{let l=0;for(let i=0;i<N;i++){const t=i/sr;l+=(W()-l)*.2;d[i]=l*1.4*Math.exp(-t*30)}});

@@ -14,7 +14,7 @@ const flashL=[0,1].map(()=>{const l=new THREE.PointLight(0xffa050,0,40,1.6);scen
 let flashI=0;const flash=(p,i,col=0xffa050,d=.12,dist=40)=>{const f=flashL[flashI++%2];f.l.position.copy(p);f.l.color.set(col);f.l.distance=dist;f.i=i;f.d=d;f.t=d};
 scene.fog=new THREE.FogExp2(0x888888,.01);
 
-const U={uSun:{value:new V3(0,1,0)},uSunFog:{value:new Col(1,1,1)},uFogH:{value:new THREE.Vector2(0,.03)},uCamW:{value:cam.matrixWorld},uTime:{value:0},uWet:{value:0},uSnow:{value:0},uWind:{value:.5},uNoise:{value:null},uNorm:{value:null},uBoat:{value:new THREE.Vector2(0,-999)}};
+const U={uSun:{value:new V3(0,1,0)},uSunFog:{value:new Col(1,1,1)},uFogH:{value:new THREE.Vector2(0,.03)},uCamW:{value:cam.matrixWorld},uTime:{value:0},uWet:{value:0},uSnow:{value:0},uWind:{value:.5},uNoise:{value:null},uNorm:{value:null},uBoat:{value:new THREE.Vector2(0,-999)},uShore:{value:20}};
 
 /* ───────── 무늬 ───────── */
 function dataTex(n,f,opt={}){const d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=f(x/n,y/n,x,y),i=(y*n+x)*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=c[3]??255}
@@ -72,7 +72,8 @@ const KIND={
     vec2 q=a.xy*.5+b.xy*.42+c.xy*.3;float fd=clamp(1.-length(vWP-cameraPosition)/150.,.18,1.);normal=normalize((viewMatrix*vec4(normalize(vec3(q.x*.42*fd,1.,q.y*.42*fd)),0.)).xyz);
     float fr=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),4.);diffuseColor.rgb=mix(diffuseColor.rgb*1.35,diffuseColor.rgb*.5,fr);
     #ifdef SEA
-    float cr=smoothstep(.45,1.05,vCrest+(texture2D(uNoise,w*.16+uTime*.012).r-.5)*1.5);float fo=cr*smoothstep(.42,.75,texture2D(uNoise,w*.55-uTime*.02).b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.66),fo*.7);roughnessFactor=mix(roughnessFactor,.8,fo);
+    float cr=smoothstep(.45,1.05,vCrest+(texture2D(uNoise,w*.16+uTime*.012).r-.5)*1.5);float fo=cr*smoothstep(.42,.75,texture2D(uNoise,w*.55-uTime*.02).b);
+    float wl=uShore+1.2*sin(uTime*.55+w.x*.05)+1.6*(texture2D(uNoise,w*vec2(.03,.0)+.2).r-.5);float sb=w.y-wl;float br=texture2D(uNoise,w*.35+vec2(0.,uTime*.05)).r;fo=max(fo,smoothstep(3.4,.2,abs(sb-1.))*smoothstep(.34,.62,br)*1.25);fo=max(fo,smoothstep(1.1,.0,abs(sb-8.-1.6*sin(uTime*.4+w.x*.07)))*smoothstep(.42,.66,br));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.66),fo*.7);roughnessFactor=mix(roughnessFactor,.8,fo);
     #endif
     }`},
   leaf:{map:``,rough:``,norm:`normal=normalize(vNormal);`,vert:`{vec4 wp=modelMatrix*vec4(position,1.);
@@ -85,11 +86,11 @@ const KIND={
 };
 function mat(kind,p={},def={}){const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.92,metalness:0,vertexColors:true},p)),k=KIND[kind];m.defines=Object.assign(m.defines||{},def);
   m.onBeforeCompile=s=>{for(const n in U)s.uniforms[n]=U[n];
-    s.vertexShader=s.vertexShader.replace('#include <fog_pars_vertex>','varying vec3 vWP;uniform mat4 uCamW;uniform float uTime;uniform float uWind;\n#ifdef SEA\nvarying float vCrest;\n#endif\n#include <fog_pars_vertex>')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(k.vert||'')+(def.SEA?`{float x=transformed.x,z=transformed.z,h=0.;float f=smoothstep(8.,40.,z);
-        h+=sin(x*.11+uTime*1.05)*.3+sin(z*.15-uTime*1.3+x*.04)*.34+sin(x*.31-z*.23+uTime*1.9)*.13+sin(z*.52+x*.2+uTime*2.6)*.07;vCrest=h*1.4;transformed.y+=h*(.3+.7*f);}`:''))
+    s.vertexShader=s.vertexShader.replace('#include <fog_pars_vertex>','varying vec3 vWP;uniform mat4 uCamW;uniform float uTime;uniform float uWind;\n#ifdef SEA\nuniform float uShore;varying float vCrest;\n#endif\n#include <fog_pars_vertex>')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(k.vert||'')+(def.SEA?`{float x=transformed.x,z=transformed.z,h=0.;float f=smoothstep(uShore,uShore+34.,z);
+        h+=sin(x*.11+uTime*1.05)*.3+sin(z*.15-uTime*1.3+x*.04)*.34+sin(x*.31-z*.23+uTime*1.9)*.13+sin(z*.52+x*.2+uTime*2.6)*.07;vCrest=h*1.4;transformed.y+=h*(.12+.88*f);}`:''))
       .replace('#include <fog_vertex>','vWP=(uCamW*mvPosition).xyz;\n#include <fog_vertex>');
-    s.fragmentShader=s.fragmentShader.replace('#include <fog_pars_fragment>',GLSL+(def.SEA?'varying float vCrest;uniform vec2 uBoat;\n':'')+'#include <fog_pars_fragment>')
+    s.fragmentShader=s.fragmentShader.replace('#include <fog_pars_fragment>',GLSL+(def.SEA?'varying float vCrest;uniform vec2 uBoat;uniform float uShore;\n':'')+'#include <fog_pars_fragment>')
       .replace('#include <color_fragment>','#include <color_fragment>\n'+k.map).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+k.rough)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+k.norm).replace('#include <fog_fragment>',FOGF)};
   m.customProgramCacheKey=()=>kind+JSON.stringify(def);return m}
@@ -109,6 +110,8 @@ class Batch{constructor(){this.g={}}
     if(geo.index)for(let i=0;i<geo.index.count;i++)b.i.push(base+geo.index.getX(i));else for(let i=0;i<P.count;i++)b.i.push(base+i)}
   geo(key){const b=this.g[key],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setIndex(b.i);return g}
   build(parent,o={}){const out=[];for(const k in this.g){const g=this.geo(k),m=new THREE.Mesh(g,o.mats?.[k]||MAT[k]);m.castShadow=k!=='glass'&&k!=='glow'&&o.cast!==false;m.receiveShadow=k!=='glow';g.computeBoundingSphere();parent.add(m);out.push(m)}this.g={};return out}}
+/* 자리별로 나눠 담는 묶음: 화면 밖 구역은 통째로 건너뛴다 */
+class CBatch{constructor(){this.c=new Map()}add(key,geo,m,col,o){const e=m.elements;const k=Math.floor(e[12]/62)*4096+Math.floor(e[14]/62);let b=this.c.get(k);if(!b)this.c.set(k,b=new Batch());b.add(key,geo,m,col,o)}build(p,o){const out=[];for(const b of this.c.values())for(const m of b.build(p,o))if(m.material!==MAT.glow)out.push(m);this.c.clear();return out}}
 const _v=new V3(),_n=new V3(),_nm=new THREE.Matrix3(),_q=new Q4(),_s=new V3(),_e=new THREE.Euler();
 const TM=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>new M4().compose(new V3(x,y,z),new Q4().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new V3(sx,sy,sz));
 const G={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,14),cylLo:new THREE.CylinderGeometry(1,1,1,8),sph:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,12),ico:new THREE.IcosahedronGeometry(1,1),plane:new THREE.PlaneGeometry(1,1),tor:new THREE.TorusGeometry(1,.16,8,20)};
@@ -227,7 +230,7 @@ const FX={
   }
 };
 /* 예광탄 */
-const TR={n:60,i:0,a:[],m:null,init(){const g=new THREE.BufferGeometry();this.pos=new Float32Array(this.n*18);this.c=new Float32Array(this.n*18);g.setAttribute('position',new THREE.BufferAttribute(this.pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(this.c,3).setUsage(THREE.DynamicDrawUsage));
+const TR={n:110,i:0,a:[],m:null,init(){const g=new THREE.BufferGeometry();this.pos=new Float32Array(this.n*18);this.c=new Float32Array(this.n*18);g.setAttribute('position',new THREE.BufferAttribute(this.pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(this.c,3).setUsage(THREE.DynamicDrawUsage));
     this.m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide}));this.m.frustumCulled=false;this.m.renderOrder=7;scene.add(this.m);for(let i=0;i<this.n;i++)this.a.push({t:9,L:0})},
   put(a,b,col,w=.022,sp=330){const o=this.a[this.i++%this.n];o.ax=a.x;o.ay=a.y;o.az=a.z;const L=hyp(b.x-a.x,b.y-a.y,b.z-a.z)||1;o.dx=(b.x-a.x)/L;o.dy=(b.y-a.y)/L;o.dz=(b.z-a.z)/L;o.L=L;o.t=0;o.c=col;o.w=w;o.sp=sp},
   tick(dt){const P=this.pos,C=this.c,cp=cam.position;for(let i=0;i<this.n;i++){const o=this.a[i],k=i*18;if(o.t*o.sp-9>o.L||!o.L){for(let j=0;j<18;j++)P[k+j]=0;continue}

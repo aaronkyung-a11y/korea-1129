@@ -7,7 +7,7 @@ const BW=[];BONES.forEach((b,i)=>{const p=b[1]<0?[0,0,0]:BW[b[1]];BW.push([p[0]+
 class Skin{constructor(){this.p=[];this.c=[];this.u=[];this.si=[];this.sw=[];this.i=[];this.nf=[]}
   vert(x,y,z,c,w,u,v){const k=this.p.length/3;this.p.push(x,y,z);this.c.push(...c);this.u.push(u,v);const s=[0,0,0,0],q=[0,0,0,0];w.forEach((a,j)=>{s[j]=a[0];q[j]=a[1]});this.si.push(...s);this.sw.push(...q);return k}
   /* 고리를 이어 붙인 몸통. 고리: {c:[x,y,z],a,b(반지름),col,w,e(모서리),f(모양 함수)} */
-  loft(rs,n=12,o={}){const ax=o.ax||'y',rows=[];rs.forEach((r,ri)=>{const row=[];for(let i=0;i<=n;i++){const t=i/n*TAU,e=r.e||1,ct=Math.cos(t),st=Math.sin(t);let x=Math.sign(ct)*Math.pow(Math.abs(ct),e)*r.a,z=Math.sign(st)*Math.pow(Math.abs(st),e)*r.b;let col=r.col,dy=0;if(r.f){const q=r.f(t,x,z);if(q){x=q[0];z=q[1];if(q[2])col=q[2];dy=q[3]||0}}
+  loft(rs,n=12,o={}){if(this.lod){n=Math.max(5,Math.round(n*.5));if(rs.length>6)rs=rs.filter((r,i)=>i===0||i===rs.length-1||i%2===0)}const ax=o.ax||'y',rows=[];rs.forEach((r,ri)=>{const row=[];for(let i=0;i<=n;i++){const t=i/n*TAU,e=r.e||1,ct=Math.cos(t),st=Math.sin(t);let x=Math.sign(ct)*Math.pow(Math.abs(ct),e)*r.a,z=Math.sign(st)*Math.pow(Math.abs(st),e)*r.b;let col=r.col,dy=0;if(r.f){const q=r.f(t,x,z);if(q){x=q[0];z=q[1];if(q[2])col=q[2];dy=q[3]||0}}
       const P=ax==='y'?[r.c[0]+x,r.c[1]+dy,r.c[2]+z]:ax==='z'?[r.c[0]+x,r.c[1]+z,r.c[2]+dy]:[r.c[0]+dy,r.c[1]+x,r.c[2]+z];
       const uv=o.face?[.5+(i/n)*.5,(r.v??ri/(rs.length-1))]:[Math.abs(((i/n*2.4+ri*.03)%1)*2-1)*.46+.02,Math.abs(((ri*.21+(o.uo||0))%1)*2-1)*.96+.02];
       row.push(this.vert(...P,col,r.w,uv[0],uv[1]))}rows.push(row)});
@@ -15,8 +15,8 @@ class Skin{constructor(){this.p=[];this.c=[];this.u=[];this.si=[];this.sw=[];thi
     const cap=(row,r,dir)=>{const m=this.vert(...r.c,r.col,r.w,.2,.5);for(let i=0;i<n;i++)dir*flip>0?this.i.push(m,row[i+1],row[i]):this.i.push(m,row[i],row[i+1])};
     const up=(ax==='y'?rs.at(-1).c[1]-rs[0].c[1]:ax==='z'?rs.at(-1).c[2]-rs[0].c[2]:rs.at(-1).c[0]-rs[0].c[0])>=0?1:-1;if(o.c0!==false)cap(rows[0],rs[0],-up);if(o.c1!==false)cap(rows.at(-1),rs.at(-1),up)}
   /* 일반 지오메트리를 뼈 하나에 붙인다 */
-  geo(g,m,col,bone){const P=g.attributes.position,b=this.p.length/3,v=new V3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);this.vert(v.x,v.y,v.z,col,[[bone,1]],.1+hash(i,3)*.3,.1+hash(i,7)*.8)}if(g.index)for(let i=0;i<g.index.count;i++)this.i.push(b+g.index.getX(i));else for(let i=0;i<P.count;i++)this.i.push(b+i)}
-  tube(pts,r,col,wf,n=6){const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p)),true),N=pts.length*3,fr=c.computeFrenetFrames(N,true),rows=[];for(let k=0;k<=N;k++){const p=c.getPointAt((k%N)/N),nn=fr.normals[k%N],bb=fr.binormals[k%N],row=[];for(let i=0;i<=n;i++){const t=i/n*TAU,x=Math.cos(t)*r,y=Math.sin(t)*r;row.push(this.vert(p.x+nn.x*x+bb.x*y,p.y+nn.y*x+bb.y*y,p.z+nn.z*x+bb.z*y,col,wf(p.y),Math.abs((k*.13%1)*2-1)*.4+.03,i/n*.3+.1))}rows.push(row)}
+  geo(g,m,col,bone){if(this.lod&&g.attributes.position.count>62)return;const P=g.attributes.position,b=this.p.length/3,v=new V3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);this.vert(v.x,v.y,v.z,col,[[bone,1]],.1+hash(i,3)*.3,.1+hash(i,7)*.8)}if(g.index)for(let i=0;i<g.index.count;i++)this.i.push(b+g.index.getX(i));else for(let i=0;i<P.count;i++)this.i.push(b+i)}
+  tube(pts,r,col,wf,n=6){if(this.lod)n=4;const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p)),true),N=pts.length*(this.lod?1:3),fr=c.computeFrenetFrames(N,true),rows=[];for(let k=0;k<=N;k++){const p=c.getPointAt((k%N)/N),nn=fr.normals[k%N],bb=fr.binormals[k%N],row=[];for(let i=0;i<=n;i++){const t=i/n*TAU,x=Math.cos(t)*r,y=Math.sin(t)*r;row.push(this.vert(p.x+nn.x*x+bb.x*y,p.y+nn.y*x+bb.y*y,p.z+nn.z*x+bb.z*y,col,wf(p.y),Math.abs((k*.13%1)*2-1)*.4+.03,i/n*.3+.1))}rows.push(row)}
     for(let k=0;k<N;k++)for(let i=0;i<n;i++){const a=rows[k][i],b=rows[k][i+1],d=rows[k+1][i],e=rows[k+1][i+1];this.i.push(a,d,b,b,d,e)}}
   done(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(this.si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(this.sw,4));g.setIndex(this.i);g.computeVertexNormals();
     /* 이음매(같은 자리의 정점) 법선을 맞춘다 */const P=g.attributes.position,N=g.attributes.normal,M=new Map();for(let i=0;i<P.count;i++){const k=(P.getX(i)*2e3|0)+','+(P.getY(i)*2e3|0)+','+(P.getZ(i)*2e3|0);let a=M.get(k);if(!a)M.set(k,a=[]);a.push(i)}
@@ -38,7 +38,7 @@ function gunLow(S,kind){const b=BI.gun,W0=BW[b],wd=C('#5d3d24'),mt=C('#26282a'),
   else if(kind==='dp'){B(.034,.075,.2,0,-.045,-.22,wd,.12);B(.04,.055,.3,0,.0,.06,mt);Cz(.016,.2,.8,.012,mt);S.geo(new THREE.CylinderGeometry(.13,.13,.035,16),TM(W0[0],W0[1]+.055,W0[2]+.1),mt,b)}
   else if(kind==='bar'){B(.036,.08,.24,0,-.04,-.22,wd,.1);B(.042,.075,.3,0,.0,.05,mt);B(.046,.05,.24,0,-.004,.32,wd);Cz(.013,.4,.82,.016,mt);B(.024,.11,.06,0,-.08,.12,mt)}
   else if(kind==='jige'){/* 지게 작대기 */Cz(.016,-.6,.6,0,wd)}}
-function skinSoldier(o){const S=new Skin(),w1=b=>[[BI[b],1]],w2=(a,b,t)=>[[BI[a],1-t],[BI[b],t]],J=o.jacket,Q=o.pants,sk=o.skin||C('#bd8e6c'),bt=o.boot||C('#2c2018'),web=o.web||C('#6d6847'),k=v=>v.map(x=>x*.72);
+function skinSoldier(o,lod){const S=new Skin();S.lod=lod;const w1=b=>[[BI[b],1]],w2=(a,b,t)=>[[BI[a],1-t],[BI[b],t]],J=o.jacket,Q=o.pants,sk=o.skin||C('#bd8e6c'),bt=o.boot||C('#2c2018'),web=o.web||C('#6d6847'),k=v=>v.map(x=>x*.72);
   const pad=o.pad||1,Y=n=>BW[BI[n]][1];
   /* 몸통: 허리띠·가슴·어깨 */
   const hy=Y('hips'),cy=Y('chest');
@@ -59,9 +59,10 @@ function skinSoldier(o){const S=new Skin(),w1=b=>[[BI[b],1]],w2=(a,b,t)=>[[BI[a]
     const t=BW[BI['th'+L]],n=BW[BI['sh'+L]],f=BW[BI['ft'+L]],X=t[0],lp=o.pad?1.12:1,leg=o.legging;
     S.loft([{c:[X-s*.01,t[1]+.05,0],a:.074*lp,b:.09*lp,col:Q,w:w2('hips','th'+L,.45)},{c:[X,t[1]-.05,.003],a:.083*lp,b:.092*lp,col:Q,w:w1('th'+L),f:fold(.04)},{c:[X,t[1]-.2,.003],a:.073*lp*(o.breech?1.14:1),b:.08*lp,col:Q,w:w1('th'+L),f:fold(.05)},{c:[X,n[1]+.06,.005],a:.058*lp,b:.064*lp,col:Q,w:w2('th'+L,'sh'+L,.25),f:fold(.05)},{c:[X,n[1],.008],a:.055*lp,b:.063*lp,col:k(Q),w:w2('th'+L,'sh'+L,.5)},{c:[X,n[1]-.06,.0],a:.053*lp,b:.06*lp,col:leg||Q,w:w2('th'+L,'sh'+L,.8)},{c:[X,n[1]-.17,-.008],a:.051*lp,b:.06*lp,col:leg||Q,w:w1('sh'+L),f:fold(leg?.02:.05)},{c:[X,f[1]+.1,-.004],a:.044*lp,b:.048*lp,col:leg||Q,w:w1('sh'+L),f:fold(leg?0:.07)},{c:[X,f[1]+.045,0],a:.046*lp,b:.05*lp,col:leg?k(leg):k(Q),w:w2('sh'+L,'ft'+L,.4)}],12);
     S.loft([{c:[X,f[1]-.02,-.085],a:.026,b:.03,col:bt,w:w1('ft'+L)},{c:[X,f[1]-.012,-.06],a:.038,b:.055,col:bt,w:w1('ft'+L),e:.8},{c:[X,f[1]+.0,.0],a:.044,b:.07,col:bt,w:w1('ft'+L),e:.8},{c:[X,f[1]-.022,.07],a:.045,b:.045,col:bt,w:w1('ft'+L),e:.75},{c:[X,f[1]-.036,.13],a:.046,b:.032,col:bt,w:w1('ft'+L),e:.75},{c:[X,f[1]-.042,.17],a:.03,b:.02,col:bt,w:w1('ft'+L)}],10,{ax:'z'});}
+  if(o.skirt){const D=y=>[[BI.hips,.46],[BI.thL,.27],[BI.thR,.27]],kc=o.skirt;S.loft([{c:[0,cy-.03,0],a:.168,b:.13,col:kc,w:w1('spine')},{c:[0,hy+.02,0],a:.19,b:.16,col:kc,w:w1('hips'),f:fold(.04)},{c:[0,hy-.2,0],a:.235,b:.215,col:kc,w:D(),f:fold(.07)},{c:[0,hy-.45,0],a:.265,b:.255,col:k(kc),w:D(),f:fold(.09)},{c:[0,hy-.68,0],a:.285,b:.28,col:kc,w:D(),f:fold(.1)}],16,{c0:false})}
   /* 허리띠와 장구 */
   S.loft([{c:[0,hy+.03,0],a:.163*pad,b:.12*pad,col:web,w:w1('hips'),e:.82},{c:[0,hy+.075,0],a:.161*pad,b:.119*pad,col:web,w:w1('hips'),e:.82}],16,{c0:false,c1:false});
-  const Bx=(w,h,d,x,y,z,c,b='hips',ry=0)=>S.geo(bev(w,h,d,.012),TM(x,y,z,0,ry,0),c,BI[b]);
+  const Bx=(w,h,d,x,y,z,c,b='hips',ry=0)=>lod?(w>.2&&S.geo(G.box,TM(x,y,z,0,ry,0,w,h,d),c,BI[b])):S.geo(bev(w,h,d,.012),TM(x,y,z,0,ry,0),c,BI[b]);
   if(o.pouch)for(const a of o.pouch){const t=a*PI/180;Bx(.062,.085,.04,Math.sin(t)*.162*pad,hy+.045,Math.cos(t)*.128*pad,o.pouchC||web,'hips',t)}
   if(o.canteen)S.geo(G.sph,TM(-.1,hy-.03,-.12*pad,0,.5,0,.055,.085,.04),o.canteen,BI.hips);
   if(o.pack){Bx(.27,.3,.13,0,cy+.02,-.19*pad,o.pack,'chest');S.geo(new THREE.CapsuleGeometry(.055,.26,4,8),TM(0,cy+.2,-.18*pad,0,0,PI/2),o.pack.map(x=>x*.85),BI.chest)}
@@ -77,6 +78,7 @@ function skinSoldier(o){const S=new Skin(),w1=b=>[[BI[b],1]],w2=(a,b,t)=>[[BI[a]
   else if(hh==='ush'){const c=o.hatC||J,fur=o.fur||C('#5b4632');S.loft([R_(.085,.0,.094,.106,fur),R_(.13,-.002,.1,.112,fur,fold(.03)),R_(.135,-.003,.09,.1,c),R_(.19,-.008,.083,.093,c),R_(.21,-.01,.03,.034,c)],16);for(const s of[1,-1])S.loft([R_(-.03,-.005,.012,.035,fur),R_(.03,-.005,.018,.05,fur),R_(.1,-.005,.02,.055,fur)].map(r=>({...r,c:[r.c[0]+s*.083,r.c[1],r.c[2]]})),8)}
   else if(hh==='hood'){const c=J;S.loft([R_(-.06,-.02,.115,.115,c),R_(.03,-.022,.112,.118,c,(t,x,z)=>z>.03?[x,z*.35,C('#a08a68')]:null),R_(.12,-.02,.112,.122,c,(t,x,z)=>z>.05?[x,z*.72,C('#a08a68')]:null),R_(.19,-.016,.09,.104,c),R_(.23,-.016,.02,.02,c)],16)}
   else if(hh==='band'){S.loft([R_(.1,.0,.08,.09,C('#e4ded0')),R_(.135,-.003,.081,.091,C('#e4ded0'))],14,{c0:false,c1:false});S.loft([R_(.1,-.004,.078,.088,C('#17120f')),R_(.16,-.008,.074,.084,C('#17120f')),R_(.19,-.012,.02,.03,C('#17120f'))],14)}
+  else if(hh==='bun'){S.loft([R_(.08,-.012,.081,.09,C('#17120f'),(t,x,z)=>z>.04?[x,z*.86]:null),R_(.15,-.008,.079,.09,C('#17120f')),R_(.185,-.012,.05,.06,C('#17120f')),R_(.195,-.012,.01,.01,C('#17120f'))],14);S.geo(G.sph,TM(hx,hyy+.04,hz-.1,0,0,0,.045,.036,.034),C('#17120f'),BI.head)}
   else S.loft([R_(.09,-.006,.079,.087,C('#17120f'),(t,x,z)=>z>.05?[x,z*.9]:null),R_(.15,-.008,.079,.09,C('#17120f')),R_(.185,-.012,.05,.06,C('#17120f')),R_(.195,-.012,.01,.01,C('#17120f'))],14);
   gunLow(S,o.gun||'garand');return S.done()}
 const OD=C('#6a6644'),KH=C('#94834f'),KP=C('#7f754a'),WQ=C('#b9b5a4'),MQ=C('#857445'),PK=C('#5b5d42');
@@ -91,6 +93,10 @@ const TYPES={
   usw:{jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'hood',gun:'garand',pad:1.16,long:1,pouch:[-50,50],pack:C('#5c593d'),skin:C('#c99a7c'),glove:C('#4e452f')},
   polw:{jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'m1',gun:'carbine',pad:1.14,long:1,pouch:[-50,50],glove:C('#4e452f')},
   porter:{jacket:C('#cfc9ba'),pants:C('#c6c0b0'),hat:'band',gun:'none',a_frame:1,boot:C('#8a7550'),web:C('#b7b09c')},
+  civw:{jacket:C('#d6d0c2'),pants:C('#3d4358'),hat:'bun',gun:'none',skirt:C('#434a63'),boot:C('#8a7550'),web:C('#c9c2b2')},
+  civb:{jacket:C('#6f7480'),pants:C('#4a4a50'),hat:'none',gun:'none',boot:C('#3a322a'),web:C('#3a322a')},
+  civs:{jacket:C('#26272c'),pants:C('#2b2c31'),hat:'cap',hatC:C('#26272c'),gun:'none',boot:C('#2b241d'),web:C('#2b241d')},
+  usm:{jacket:C('#74775a'),pants:C('#6c6f50'),hat:'m1',hatC:C('#5b5740'),gun:'garand',pouch:[-60,-32,32,60],canteen:C('#4e5236'),pack:C('#6a6446'),straps:1,legging:C('#8a8060'),skin:C('#c99a7c')},
   civ:{jacket:C('#cfc9ba'),pants:C('#c2bcab'),hat:'none',gun:'none',boot:C('#8a7550'),web:C('#b7b09c')},
   kpa:{jacket:KH,pants:C('#887849'),hat:'cap',gun:'mosin',breech:1,pouch:[-38,38],pouchC:C('#4a3422'),boot:C('#1d1916'),roll:C('#8a7d55'),web:C('#4b3524')},
   kpah:{jacket:KP,pants:C('#666240'),hat:'ssh',gun:'mosin',breech:1,pouch:[-38,38],pouchC:C('#4a3422'),boot:C('#1d1916'),web:C('#4b3524'),pack:C('#6b6544')},

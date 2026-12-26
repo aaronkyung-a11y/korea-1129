@@ -1,6 +1,6 @@
 /* 1129일 — 서비스 워커. 게임 파일을 전부 받아 두어 인터넷이 없어도 열린다.
    MAN 은 build_pwa.py 가 채운다(경로: 내용의 지문). 지문이 바뀐 파일만 새로 받는다. */
-var VER = '0.1.0', MAN = {"index.html": "b53fc678bb", "manifest.webmanifest": "002de3d327", "lib/three.min.js": "ccabb6c3b0", "fonts/pen.woff2": "57f183dea0", "fonts/plex400.woff2": "836ac7af50", "fonts/plex500.woff2": "d32e0b5cf1", "fonts/plex700.woff2": "5ebbd0a53d", "fonts/song.woff2": "67df0501ac", "icons/icon-180.png": "11fb33d67b", "icons/icon-192.png": "dc50b2cb7c", "icons/icon-512.png": "3f1d080f33"}, NAME = 'korea-1129';
+var VER = '0.2.0', MAN = {"index.html": "31047f9ecb", "manifest.webmanifest": "002de3d327", "lib/three.min.js": "ccabb6c3b0", "fonts/pen.woff2": "4d259669e6", "fonts/plex400.woff2": "f66a51260b", "fonts/plex500.woff2": "365727ecd4", "fonts/plex700.woff2": "d5e85f592d", "fonts/song.woff2": "472406ee9a", "icons/icon-180.png": "11fb33d67b", "icons/icon-192.png": "dc50b2cb7c", "icons/icon-512.png": "3f1d080f33"}, NAME = 'korea-1129';
 var key = function (p) { return new URL(p, registration.scope).href + '?h=' + MAN[p]; };
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(NAME).then(function (c) {

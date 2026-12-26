@@ -2,7 +2,7 @@
 """설치되는 앱(PWA)판을 만든다: src + pwa → index.html, sw.js, manifest.webmanifest, VERSION, versions/
 쓰는 법: python3 dev/build_pwa.py dev/src dev/pwa ."""
 import sys, os, json, hashlib, re
-VER = '0.1.0'; TAG = 'v0.1'
+VER = '0.2.0'; TAG = 'v0.2'
 SRC, PWA, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
 URL = 'https://aaronkyung-a11y.github.io/korea-1129/'
 DESC = '수첩 한 권이 다섯 병사의 손을 거친다. 1950년 6월 25일부터 1953년 7월 27일까지, 6·25 전쟁을 일곱 장으로 걷는 1인칭 캠페인 게임.'
@@ -11,7 +11,7 @@ def wr(p, s):
     os.makedirs(os.path.dirname(os.path.join(OUT, p)) or OUT, exist_ok=True); open(os.path.join(OUT, p), 'w', encoding='utf8').write(s)
 def one(s, a, b):
     assert s.count(a) == 1, (s.count(a), a[:80]); return s.replace(a, b)
-JS = '10-core 20-gfx 30-soldier 35-guns 40-world 50-combat 60-player 70-ui 80-chapters 82-chapters 84-chapters 86-thumb @88-app 90-main'.split()
+JS = '10-core 20-gfx 30-soldier 35-guns 40-world 50-combat 52-crowd 60-player 70-ui 80-chapters 82-chapters 84-chapters 86-thumb @88-app 90-main'.split()
 js = '\n'.join(rd(f"{PWA if n[0] == '@' else SRC}/{n.lstrip('@')}.js") for n in JS)
 h = rd(SRC + '/00-head.html'); b = rd(SRC + '/02-body.html')
 h, k = re.subn(r'<meta name="claude:search"[^>]*>\n', '', h); assert k == 1
