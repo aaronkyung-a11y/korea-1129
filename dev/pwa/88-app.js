@@ -1,0 +1,9 @@
+/* ───────── 설치되는 앱(PWA)판에만 들어간다: 앱 설치, 공유, 오프라인 저장, 화면 꺼짐 막기 ───────── */
+{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,inapp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua),ins=$('#pwIns'),shr=$('#pwShr'),msg=$('#pwMsg');let t=0;
+const say=s=>{msg.textContent=s;clearTimeout(t);t=setTimeout(()=>{msg.textContent=''},9000)},app=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(app())ins.hidden=true;
+ins.onclick=()=>{const b=window.__bip;if(b){window.__bip=null;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted')ins.hidden=true})}else if(inapp)say('지금 보는 앱 안에서는 설치할 수 없다. 메뉴에서 "다른 브라우저로 열기"를 고르자.');else if(ios)say('공유 단추(네모에서 화살표가 나오는 모양)를 누르고 "홈 화면에 추가"를 고르면 설치된다.');else say('브라우저 메뉴(⋮)에서 "앱 설치"나 "홈 화면에 추가"를 고르면 설치된다.')};
+addEventListener('appinstalled',()=>{ins.hidden=true;say('설치했다. 이제 홈 화면에서 열 수 있다.')});
+shr.onclick=()=>{const d={title:'1129일',text:'수첩 한 권이 다섯 병사의 손을 거친다. 6·25 전쟁을 일곱 장으로 걷는 1인칭 게임 「1129일」',url:location.href.split(/[?#]/)[0]},copy=()=>navigator.clipboard?navigator.clipboard.writeText(d.text+'\n'+d.url).then(()=>say('주소를 복사했다. 대화방에 붙여 넣자.'),()=>say(d.url)):say(d.url);if(navigator.share)navigator.share(d).catch(x=>{if(x&&x.name!=='AbortError')copy()});else copy()};
+let wl=null;const wake=()=>{if(document.hidden||!navigator.wakeLock||wl)return;navigator.wakeLock.request('screen').then(w=>{wl=w;w.addEventListener('release',()=>{wl=null})}).catch(()=>{})};addEventListener('pointerdown',wake);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Lv.play)wake()});
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
