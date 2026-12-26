@@ -25,6 +25,8 @@ const HUD={spread:0,hmT:0,ntT:0,sbT:0,
 };
 
 /* ───────── 진행 엔진: 장 → 지점 → 대본 ───────── */
+/* 말하는 사람을 찾아 입을 움직인다 */
+function voice(n,d){if(!n)return;for(const m of men){if(m.dead||m.side!=='A'||!m.name)continue;if(n.includes(m.name)||m.name.includes(n)||m.rank&&n[0]===m.name[0]&&n.includes(m.rank)){m.rig.talk=d*.86;return}}}
 const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t:0,tm:[],co:[],q:[],qT:0,ev:null,mk:null,bounds:null,camF:null,u:null,
   on(e){if(this.ev&&this.ev[e])this.ev[e]()},
   clear(){for(const m of men){m.rig.mesh.skeleton.dispose()}men.length=corpses.length=nades.length=shells.length=rockets.length=picks.length=tanks.length=0;SMK.a.length=GLO.a.length=0;CR.clear();U.uShore.value=20;U.uBoat.value.set(0,-999);this.tm=[];this.co=[];this.q=[];this.qT=0;this.nT=0;this.t=0;this.mk=null;this.camF=null;this.cine=false;this.u=null;this.ev=null;this.noVm=false;this.call=null;this.uS=null;this.fl=null;spots.length=0;P.coldOn=false;P.cold=0;P.god=false;W.wat=undefined;WX.set(null);A.quiet();HUD.obj('');HUD.tip('');HUD.sub('','');$('#clk').hidden=true;$('#bars').classList.remove('on')},
@@ -52,7 +54,7 @@ const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t
   tick(dt){this.t+=dt;this.dt=dt;for(let i=this.tm.length-1;i>=0;i--){const t=this.tm[i];if((t[0]-=dt)<=0){this.tm.splice(i,1);t[1]()}}
     if(this.over){if((this.fT-=dt)<0&&this.fT>-9){this.fT=-99;UI.die(this.failT)}}
     else{for(let i=0;i<this.co.length;i++){const c=this.co[i];if(typeof c.w==='number'){c.w-=dt;if(c.w>0)continue}else if(c.w&&!c.w())continue;const r=c.g.next();if(r.done){this.co.splice(i--,1)}else c.w=r.value??0}
-      if(this.qT>0)this.qT-=dt;if(this.qT<=0&&this.q.length){const l=this.q.shift(),d=l[2]||1.1+l[1].length*.088;HUD.sub(l[0],l[1],d,l[3]);this.qT=d+.12;A.play('blip',{g:.35,rv:0})}}
+      if(this.qT>0)this.qT-=dt;if(this.qT<=0&&this.q.length){const l=this.q.shift(),d=l[2]||1.1+l[1].length*.088;HUD.sub(l[0],l[1],d,l[3]);voice(l[0],d);this.qT=d+.12;A.play('blip',{g:.35,rv:0})}}
     /* 상호작용 */spotTick();const u=this.u,b=$('#bUse');let show=null;if(u&&!P.dead&&!this.cine&&hyp(P.x-u.x,P.z-u.z)<u.r)show=u;else if(this.uS&&!this.cine&&!P.dead)show=this.uS;else if(this.call&&!this.cine&&!P.dead&&this.call.ready())show=this.call;if(show!==this.us||show&&show.label!==this.ul){this.us=show;this.ul=show?.label;b.hidden=!show;b.classList.toggle('sd',!!show&&show!==u&&(show===this.call||!!P.mount));if(show)b.textContent=(TOUCH?'':'[E] ')+show.label}if(IN.useP){IN.useP=false;if(show)show.fn()}}
 };
 /* ───────── 화면들 ───────── */
