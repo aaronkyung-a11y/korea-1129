@@ -33,7 +33,7 @@ def tile(kind):
         H-=dep*np.exp(-(d/w)**2);stitch=np.maximum(stitch,np.exp(-(d/(w*.9))**2))
     def edge(sd,h=.0016,w=.0022):# 덧댄 천: sd<0 안쪽
         nonlocal H,Al
-        H+=h*ss(w,-w,sd);k=np.exp(-((sd-.002)/.004)**2);Al*=(1-(.15 if kind=='hanbok' else .28)*k)[:,None];s2=np.exp(-((sd+.006)/.0011)**2);H-=.0005*s2;Al*=(1-.10*s2)[:,None]
+        H+=h*ss(w,-w,sd);k=np.exp(-((sd-.002)/.004)**2);Al*=(1-(.12 if kind=='hanbok' else .13)*k)[:,None];s2=np.exp(-((sd+.006)/.0011)**2);H-=.0005*s2;Al*=(1-.10*s2)[:,None]
     if kind in('field','coat'):
         if kind=='field':
             for s in(1,-1):
@@ -64,16 +64,16 @@ def tile(kind):
     H+=.0009*(n2-.5)+.00035*(n3-.5)
     h=put(H);h_,_=dilate(h,mask,8);sc=N*.62 # 픽셀/미터 어림
     gxH=cv2.Sobel(h_,cv2.CV_32F,1,0,ksize=3)/8*sc*1.6;gyH=cv2.Sobel(h_,cv2.CV_32F,0,1,ksize=3)/8*sc*1.6
-    f2=fold.copy();amp={'field':1.45,'coat':1.2,'quilt':.75,'hanbok':1.75}[kind]
+    f2=fold.copy();amp={'field':.95,'coat':.9,'quilt':.5,'hanbok':1.05}[kind]
     # 팔꿈치·무릎·사타구니에 접힌 주름을 더한다
     wr=np.zeros(len(P));ph=(n1-.5)*7
     for cy,cx_,w,m in((1.14,0,.075,arm),(.50,0,.085,part==1),(1.0,0,.05,body),(.12,0,.05,part==1)):
-        u=(y-cy)+z*.35*np.where(part==1,-1,1)+x*.0;wr+=m*np.exp(-((y-cy)/w)**2)*np.sin(u*175+ph*1.8)*(.35+n2)
+        u=(y-cy)+z*.55*np.where(part==1,-1,1)+x*.25;ridge=np.sin(u*92+ph*4.2+n2*5)+.6*np.sin(u*151-ph*3.1+n1*6);wr+=m*np.exp(-((y-cy)/w)**2)*ridge*np.clip(n2*2.2-.75,0,1)*.7
     wr2=put(wr*.0011*(0 if kind=='quilt' else 1));wr2,_=dilate(wr2,mask,8);gxW=cv2.Sobel(wr2,cv2.CV_32F,1,0,ksize=3)/8*sc*1.6;gyW=cv2.Sobel(wr2,cv2.CV_32F,0,1,ksize=3)/8*sc*1.6
     GX=gx*amp+gxH+gxW;GY=gy*amp+gyH+gyW
     # 밝기: 접힌 골은 어둡게, 등성이는 밝게
     cav=bl(fold,3)-bl(fold,22);cav=np.clip(cav/ (cav[mask].std()*2.2),-1,1);c2=wr2-bl(wr2,6);c2=np.clip(c2/.0009,-1,1)
-    base=.80+.10*(n1-.5)+.10*(n2-.5)+.07*(n3-.5);A_=base[:,None]*Al;A_*=(1+.17*cav[ys,xs]*amp**.5+.10*c2[ys,xs])[:,None];A_*=(1-.16*stitch)[:,None]
+    base=.80+.10*(n1-.5)+.10*(n2-.5)+.07*(n3-.5);A_=base[:,None]*Al;A_*=(1+.085*cav[ys,xs]*amp**.5+.05*c2[ys,xs])[:,None];A_*=(1-.16*stitch)[:,None]
     j=jean[ys,xs];hj=j-bl(jean,16)[ys,xs]
     if kind=='field':A_*=(1+np.where(part==1,.9*hj,0))[:,None]
     # 해짐과 때

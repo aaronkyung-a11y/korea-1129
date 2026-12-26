@@ -55,13 +55,13 @@ class Man{constructor(side,type,x,z,o={}){this.side=side;this.type=type;this.x=x
     if(this.side==='E'&&T_===P&&(this.nadeT-=dt)<0){this.nadeT=R(14,30)*DIFF().re;if(D>9&&D<26&&!this.noNade&&!nades.some(n=>n.side==='E')&&Lv.t>(Lv.nT||0)&&this.w.b[1]<6){Lv.nT=Lv.t+[20,12,7][OPT.diff];this.toss(P.x+R(-2.8,2.8),P.z+R(-2.8,2.8))}}
     if(this.thr&&r.th>.55){const q=this.thr;this.thr=null;throwNade(new V3(this.x,this.y+1.7,this.z),q[0],q[1],this.side)}
     if(sp>1.4&&(this.stepT=(this.stepT||0)-dt*sp)<0){this.stepT=2;if(hyp(this.x-P.x,this.z-P.z)<16)A.play(W.stepSnd||'step',{p:this,g:.28})}}
-  toss(x,z){this.rig.th=0;this.thr=[x,z]}
+  toss(x,z){this.rig.blend(grabPose(this.rig),.24);this.rig.th=0;this.thr=[x,z]}
   shotAt(T_,k){const s=Math.sin(this.yaw),c=Math.cos(this.yaw),h=this.y+(this.rig.cr>.5?1.0:1.44),o=new V3(this.x+s*.82-c*.11,h,this.z+c*.82+s*.11);const ty=T_===P?P.y+P.eyeH-.22:T_.y+T_.h*.62;_dv.set(T_.x-o.x,ty-o.y,T_.z-o.z);const L=_dv.length();_dv.divideScalar(L);
     let sp=this.w.spr*k*this.acc*(1+this.sup*1.5);if(this.side==='E'){sp*=DIFF().spr;if(T_===P)sp*=1+hyp(P.vx,P.vz)*.16+(P.eyeH<1.2?.35:0)+Math.max(0,1.4-this.seeT)*.6;else sp*=1.25;/* 한꺼번에 제대로 겨누는 적의 수를 묶어 둔다 */if(T_===P){const n=[2,3,4][OPT.diff];const tk=P.tok||(P.tok=new Map());const now=Lv.t;for(const[m,t]of tk)if(now-t>2.2||m.dead)tk.delete(m);if(tk.has(this)||tk.size<n)tk.set(this,now);else sp*=2.8}}else sp*=1.2;
     _dv.x+=gauss()*sp;_dv.y+=gauss()*sp*.8;_dv.z+=gauss()*sp;_dv.normalize();this.rig.rec=1;FX.muzzle(o,_dv,this.w.b[1]>6?1.15:1);if(Math.random()<.3)flash(o,5,0xffb060,.05,14);
     A.play(this.w.snd,{p:o,g:this.side==='E'?.95:.62,ref:11});hitscan(o,_dv,this.w.dmg,this,Math.random()<(this.w.b[1]>2?.6:.45))}
   hurt(d,dir,src,head){if(this.dead)return;if(this.god)return;this.hp-=d;this.rig.fl=1;this.sup=Math.min(1.5,this.sup+.5);if(this.ess){this.hp=Math.max(this.hp,30);return}if(this.hp<=0)this.die(dir,src,head)}
-  die(dir,src,head,blast){if(this.dead)return;this.dead=true;this.setCov(null);const f=dir?dir.x*Math.sin(this.yaw)+dir.z*Math.cos(this.yaw):-1;const run=hyp(this.vx,this.vz)>3;this.rig.die(blast?(f<0?0:3):head?(Math.random()<.5?0:1):run?(Math.random()<.7?1:2):f>0?1:Math.random()<.45?0:Math.random()<.6?2:1);this.fx=(dir?dir.x*1.1:0)+this.vx*.55;this.fz=(dir?dir.z*1.1:0)+this.vz*.55;if(blast){this.vy=blast*4.2;this.fx=dir.x*blast*3.4;this.fz=dir.z*blast*3.4}
+  die(dir,src,head,blast){if(this.dead)return;this.dead=true;this.setCov(null);const f=dir?dir.x*Math.sin(this.yaw)+dir.z*Math.cos(this.yaw):-1;const run=hyp(this.vx,this.vz)>3;this.dt=this.rig.cr>.5&&!blast?.34:0;this.rig.die(blast?(f<0?0:3):head?(Math.random()<.5?0:1):run?(Math.random()<.7?1:2):f>0?1:Math.random()<.45?0:Math.random()<.6?2:1);this.fx=(dir?dir.x*1.1:0)+this.vx*.55;this.fz=(dir?dir.z*1.1:0)+this.vz*.55;if(blast){this.vy=blast*4.2;this.fx=dir.x*blast*3.4;this.fz=dir.z*blast*3.4}
     this.rig.mesh.castShadow=true;corpses.push(this);
     if(this.side==='E'){Lv.kills++;if(src===P){Lv.pk++;HUD.kill(head)}if(Math.random()<.34)addPick(this.x,this.z,'ammo')}if(this.onDie)this.onDie(this)}
 }

@@ -41,7 +41,7 @@ const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,eyeH:1.62,dead:false,sh
       const f=W.floor(this.x,this.z,this.y);if(this.air){this.vy-=13*dt;this.y+=this.vy*dt;if(this.y<=f&&this.vy<0){this.y=f;this.air=false;this.vmk=clamp(-this.vy*.05,.05,.4);A.play(W.stepSnd||'step',{g:.7,rv:0});if(this.vy<-9.5)this.hurt((-this.vy-9.5)*9)}}else if(f<this.y-.75){this.air=true;this.vy=0}else{const d=f-this.y;this.y=f;this.dy=(this.dy||0)+d}}
     IN.jump=false;this.dy=damp(this.dy||0,0,12,dt);
     const v=hyp(this.vx,this.vz);if(!this.air&&v>.6){const o=this.bob;this.bob+=dt*(run?2.55:this.cr?1.35:1.95)*Math.min(1,v/2.4);if(Math.floor(o*2)!==Math.floor(this.bob*2))A.play(W.stepSnd||'step',{g:run?.62:this.cr?.16:.38,rv:.06,v:.18})}
-    const eh=this.mount?this.mount.eh||1.35:this.lock?.eh||(this.cr?1.06:1.62);this.eyeH=damp(this.eyeH,eh,10,dt);
+    const eh=this.mount?this.mount.eh||1.35:this.lock?.eh||(this.cr?1.06:1.62);this.eyeH=damp(this.eyeH,eh,9,dt);/* 앉고 일어설 때 총도 함께 출렁인다 */this.sd=damp(this.sd||0,eh-this.eyeH,13,dt);
     this.weapon(dt);this.camera(dt)},
   camera(dt){const v=clamp(hyp(this.vx,this.vz)/6),b=this.bob*TAU,sh=this.shake*this.shake,t=U.uTime.value;const j=(a)=>(Math.sin(t*47+a)+Math.sin(t*71+a*2.3))*.5*sh;
     if(Lv.camF){Lv.camF(cam,dt);cam.position.x+=j(1)*.1;cam.position.y+=j(2)*.1}else{cam.position.set(this.x+Math.cos(this.yaw)*Math.sin(b)*.03*v+j(1)*.12,this.y+this.eyeH-(this.dy||0)+Math.abs(Math.sin(b))*.055*v*(1-this.ads*.8)+j(2)*.12-this.vmk*.14,this.z-Math.sin(this.yaw)*Math.sin(b)*.03*v+j(3)*.1);
@@ -83,8 +83,8 @@ const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,eyeH:1.62,dead:false,sh
     const br=(1-v)*(1+this.sup*1.6+(this.cold||0)*2.4),sx=Math.sin(t*1.25)*.0016*br+Math.sin(t*.7)*.001*br,sy=Math.sin(t*1.7+1)*.0014*br;
     let x=lerp(H[0],-(m.sx||0),a)+Math.sin(b)*.009*v*(i1*.85+.15)+sx*(.4+i1),y=lerp(H[1],-m.sy,a)-Math.abs(Math.cos(b))*.011*v*(i1*.85+.15)+sy*(.4+i1)-this.vmk*.1,z=lerp(H[2],m.gz,a)+this.kb*(.55+.45*i1);
     const fit=lerp(1,clamp(1.05-(cam.aspect-1.6)*.12,.8,1.05),i1);x*=fit;
-    g.position.set(x+tx-.1*rn-this.sway[0]*.55*i1,y+ty-.035*rn+this.sway[1]*.5*i1+(this.cr?.006:0)*i1,z+tz+.03*rn);
-    g.rotation.set(rx+this.kr*(.4+.6*i1)-.28*rn-this.sway[1]*.8*(i1*.8+.2),ry+.6*rn-this.sway[0]*1.4*(i1*.8+.2)+.035*i1,rz+.12*rn+Math.sin(b)*.014*v*i1-.02*i1-this.sway[0]*1.2*i1,'YXZ');
+    g.position.set(x+tx-.1*rn-this.sway[0]*.55*i1,y+ty-.035*rn+this.sway[1]*.5*i1+(this.cr?.006:0)*i1-(this.sd||0)*.07*i1,z+tz+.03*rn);
+    g.rotation.set(rx+this.kr*(.4+.6*i1)-.28*rn-this.sway[1]*.8*(i1*.8+.2),ry+.6*rn-this.sway[0]*1.4*(i1*.8+.2)+.035*i1,rz+.12*rn+Math.sin(b)*.014*v*i1-.02*i1-this.sway[0]*1.2*i1+(this.sd||0)*.2*i1,'YXZ');
     this.boltT=Math.max(0,(this.boltT||0)-dt);if(g.bolt)g.bolt.position.z=(bolt||(d.ping&&w&&w.mag===0&&!M_)?1:clamp(this.boltT/.05))*.07;if(g.belt)g.belt.position.x=Math.sin(t*50)*.002*(this.boltT>0?1:0);
     vmCam.fov=lerp(52,d.rocket?36:M_?44:38,a);vmCam.updateProjectionMatrix();vmFlash.intensity=this.fl>0?(this.fl-=dt,M_?.9:2.6):0;
     vmRoot.visible=!Lv.camF&&!(Lv.cine&&Lv.noVm)&&!this.dead&&!this.lock?.noVm;
