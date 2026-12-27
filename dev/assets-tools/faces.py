@@ -121,7 +121,7 @@ for hi,nme in enumerate(names):
     e0=int(.866*N);ew=N-e0;eye=cv2.imread(TEX+f"eyes_{sp.get('eye','brown')}.png")[...,::-1].astype(np.float32)/255
     cxy=(.29*1024,.71*1024);R_=.315*1024;yy,xx=np.mgrid[0:ew,0:ew];xx=(xx+.5)/ew*2-1;yy=(yy+.5)/ew*2-1;r0=np.hypot(xx,yy);q_=np.minimum(r0,.70)/np.maximum(r0,1e-6);e=cv2.remap(lin(eye).astype(np.float32),(cxy[0]+xx*q_*R_).astype(np.float32),(cxy[1]+yy*q_*R_).astype(np.float32),cv2.INTER_LINEAR)
     rr=np.hypot(xx,yy)
-    if sp.get('eye','brown')!='blue':ir=rr<.385;e[ir]=e[ir]*np.array([.62,.98,1.12])+np.array([.009,.0075,.006])
+    if sp.get('eye','brown')!='blue':ir=rr<.385;l_=(e[ir]*np.array([.45,.40,.15])).sum(1,keepdims=True);e[ir]=l_*np.array([1.05,.68,.44])+np.array([.010,.0075,.0055])
     wh=(rr>.375)[...,None];e=np.where(wh,e*1.22,e if sp.get('eye','brown')!='blue' else e*.72+e.mean(2,keepdims=True)*.22);e*=(1-.38*ss(.66,1.0,rr))[...,None];im[e0:,e0:]=e;q0=int(.970*N);im[q0:,q0:]=[.030,.007,.006]
     small=cv2.resize(im,(TS,TS),interpolation=cv2.INTER_AREA);r,c=hi//4,hi%4;out[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=small
     # 요철: 피부 결과 주름(밝기의 고주파)

@@ -42,8 +42,10 @@ s=open('lod.mjs').read().replace("work/g.json'","work/g.json.fp'").replace("work
 L=json.load(open('work/lod.fp.json'));np.savez('work/fp.npz',**{g['name']+'_'+k:g[k] for g in G for k in('p','n','uv')},**{g['name']+'_i':np.array(L[g['name']][0]) for g in G},**{f"{g['name']}_{a}{k}":g['alt'][a][j] for g in G for a in g['alt'] for j,k in((0,'p'),(1,'n'))})
 # 손 그림(1024×512)
 c=lin(rd(TEX+'skin_young_asian_male.jpg')[...,::-1]).astype(np.float32);u0,u1,v1=.355,.770,.2075;c=c[int((1-v1)*2048):,int(u0*2048):int(u1*2048)];m=np.median(c[c.shape[0]//3:c.shape[0]//2,c.shape[1]//3:],(0,1));c=c*(np.array([.50,.335,.235])/m)**.8*np.array([.80,.74,.68]);c=cv2.resize(c.astype(np.float32),(1024,512),interpolation=cv2.INTER_CUBIC)
+# 살빛을 고른다: 붉고 푸른 얼룩을 걷어내고 햇볕에 그을린 한 빛깔로. 손가락 마디와 손톱 둘레의 붉은 기만 조금 남긴다
+l0=np.maximum(c@np.array([.30,.55,.15],np.float32),1e-4)[...,None];hue=np.array([1.42,.88,.60],np.float32);hue/=hue@np.array([.30,.55,.15],np.float32);lb=cv2.GaussianBlur(l0[...,0],(0,0),26)[...,None];c=l0*(hue*.80+c/l0*.20)*(np.median(lb)/np.maximum(lb,1e-4))**.45*np.array([.80,.80,.80],np.float32)
 L_=c.mean(2);b=cv2.GaussianBlur(L_,(0,0),10);cav=L_-b;rng=np.random.default_rng(3);ns=sum(cv2.resize(rng.random((k,2*k),dtype=np.float32),(1024,512),interpolation=cv2.INTER_CUBIC)*w for k,w in((9,.45),(28,.3),(110,.25)))
-fine=cv2.resize(rng.random((512,1024),dtype=np.float32),(1024,512));c=c*(1+ (cav/(b+1e-3))*.7)[...,None];d=np.clip((ns-.55)*3.4,0,1)*.22+np.clip(-cav*7,0,.45);d=np.clip(d,0,.8)[...,None];c=c*(1-d)+np.array([.065,.045,.03])*d;c*=(.94+.12*fine)[...,None]
+fine=cv2.resize(rng.random((512,1024),dtype=np.float32),(1024,512));c=c*(1+ (cav/(b+1e-3))*.7)[...,None];d=np.clip((ns-.52)*3.2,0,1)*.26+np.clip(-cav*9,0,.55);d=np.clip(d,0,.8)[...,None];c=c*(1-d)+np.array([.065,.045,.03])*d;c*=(.94+.12*fine)[...,None]
 h=cav*9+fine*.10+ns*.15;nx=-cv2.Sobel(h.astype(np.float32),cv2.CV_32F,1,0,ksize=3)/8*4;ny=cv2.Sobel(h.astype(np.float32),cv2.CV_32F,0,1,ksize=3)/8*4
 from PIL import Image
 Image.fromarray((np.clip(srgb(c),0,1)*255+.5).astype(np.uint8)).save('work/hand.webp',quality=86,method=6)

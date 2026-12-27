@@ -19,7 +19,7 @@ function sleeve(p0,p1,r0,r1,wk=1){const a=new V3(...p0),b=new V3(...p1),L=a.dist
   const q=new Q4().setFromUnitVectors(new V3(0,1,0),b.clone().sub(a).normalize());g.applyMatrix4(new M4().compose(a.clone().lerp(b,.5),q,new V3(1,1,1)));return g}
 /* 1인칭 손: 진짜 사람 손의 모형 */
 const fpG={};function fpHand(k){if(!fpG[k]){const h=PP[k],n=h.n,g=new THREE.BufferGeometry(),P=new Float32Array(n*3),N=new Float32Array(n*3),U_=new Float32Array(n*2);for(let i=0;i<n*3;i++){P[i]=h.p.p[i]/12e3;N[i]=h.m.p[i]/127}for(let i=0;i<n*2;i++)U_[i]=h.uv[i]/65535;g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U_,2));g.setIndex(new THREE.BufferAttribute(h.i[0],1));fpG[k]=g}return fpG[k]}
-const UNI={arm:C('#5c5b3b'),skin:[1,1,1],glove:null};
+const UNI={arm:C('#5c5b3b'),skin:[.90,.90,.90],glove:null};
 function hand1(b,part,k,w,f,t,el){(b.H||(b.H={}))[k]={p:'p',w:new V3(...w),q:gripQ(f,t),el:new V3(...el)};const gl=UNI.glove,q=gripQ(f,t),m=new M4().compose(new V3(...w),q,new V3(1,1,1).multiplyScalar(gl?1.09:1)),mt=gl?'c':'h',F=new V3(...f).normalize(),W_=new V3(...w);(b.P[part]||(b.P[part]=new Batch())).add(mt,fpHand(k),m,gl||UNI.skin,gl?{us:5}:{});
   const s0=W_.clone().addScaledVector(F,.012),s1=W_.clone().add(new V3(...el));(b.P[part]).add('c',sleeve(s0.toArray(),s1.toArray(),.0365,.058),new M4(),UNI.arm)}
 function hands(b,o={}){const lz=o.lz??-.3,ly=o.ly??-.045,gz=o.gz??.075,gy=o.gy??-.045,pg=o.gy!==undefined&&o.gy<-.06;
@@ -72,7 +72,7 @@ const GUNS={
 };
 const gunCache={};let vmUni='';
 function vmGun(n){const k=n+vmUni;return gunCache[k]||(gunCache[k]=n==='garandB'?GUNS.garand(true):GUNS[n]())}
-function setUniform(k){const u={army:{arm:C('#646042'),skin:[1,1,1],glove:null},mar:{arm:C('#74734f'),skin:[1,1,1],glove:null},win:{arm:C('#6a6746'),skin:[1,1,1],glove:C('#5a4c34')},civ:{arm:C('#5f5c3d'),skin:[1,1,1],glove:null}}[k];Object.assign(UNI,u);if(vmUni!==k){dropHands();for(const n in gunCache){vmRoot.remove(gunCache[n]);gunCache[n].traverse(o=>o.geometry&&o.geometry.dispose());delete gunCache[n]}vmUni=k}}
+function setUniform(k){const u={army:{arm:C('#646042'),skin:[.90,.90,.90],glove:null},mar:{arm:C('#74734f'),skin:[.90,.90,.90],glove:null},win:{arm:C('#6a6746'),skin:[.90,.90,.90],glove:C('#5a4c34')},civ:{arm:C('#5f5c3d'),skin:[.90,.90,.90],glove:null}}[k];Object.assign(UNI,u);if(vmUni!==k){dropHands();for(const n in gunCache){vmRoot.remove(gunCache[n]);gunCache[n].traverse(o=>o.geometry&&o.geometry.dispose());delete gunCache[n]}vmUni=k}}
 /* 무기 수치 */
 const WPN={
   garand:{n:'M1 개런드',vm:'garandB',snd:'garand',mag:8,res:56,rpm:310,dmg:78,spr:.03,ads:.0016,kick:.024,vk:.05,auto:0,ld:.80,rel:1.8,zoom:44,ping:1,melee:1},

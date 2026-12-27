@@ -23,6 +23,7 @@ def grey(c,mean=.80,con=1.,sat=.25):
 # 손
 im=lin(rd(TEX+'skin_young_asian_male.jpg')[...,::-1]).astype(np.float32);u0,u1,v0,v1=.355,.770,0,.2075;c=im[int((1-v1)*2048):,int(u0*2048):int(u1*2048)];m=np.median(c[c.shape[0]//3:c.shape[0]//2,c.shape[1]//3:],(0,1))
 MEAN=np.array([.50,.335,.235]);c=c*(MEAN/m)**.8*np.array([.84,.755,.67]);H,W_=c.shape[:2];L=c.mean(2);cav=L-cv2.GaussianBlur(L,(0,0),12);rng=np.random.default_rng(3);n=cv2.resize(rng.random((9,18),dtype=np.float32),(W_,H),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(rng.random((50,100),dtype=np.float32),(W_,H),interpolation=cv2.INTER_CUBIC)*.4
+_y=np.array([.30,.55,.15]);l0=np.maximum(c@_y,1e-4)[...,None];hue=np.array([1.42,.88,.60]);hue/=hue@_y;c=l0*(hue*.80+c/l0*.20)*.94  # 붉고 푸른 얼룩을 걷어낸다
 d=np.clip((n-.50)*3.2,0,1)*.28+np.clip(-cav*9,0,.5);d=np.clip(d,0,.75)[...,None];c=c*(1-d)+np.array([.085,.06,.04])*d
 hh=cv2.resize(cav,(512,256),interpolation=cv2.INTER_AREA)*7;N3=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*4,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*4,np.ones_like(hh)])
 put(0,0,512,256,srgb(c).astype(np.float32),n=N3,r=.62)

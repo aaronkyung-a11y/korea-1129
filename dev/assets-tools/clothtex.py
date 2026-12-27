@@ -74,7 +74,7 @@ def tile(kind):
     sF={'field':1.85,'quilt':1.6,'hanbok':1.45}[kind];GX=dgx*sF+gxH;GY=dgy*sF+gyH
     # 밝기: 접힌 골은 어둡게, 등성이는 밝게
     cav=dh-bl(dh,9);cav=np.clip(cav/(cav[mask].std()*2.2),-1.8,1.);c2=wr2-bl(wr2,6);c2=np.clip(c2/.0009,-1,1)
-    base=.80+.10*(n1-.5)+.10*(n2-.5)+.07*(n3-.5);A_=base[:,None]*Al;cw=dh-bl(dh,30);cw=np.clip(cw/(cw[mask].std()*2.2),-1.6,1.);A_*=(1+np.where(cav[ys,xs]<0,.21,.10)*cav[ys,xs]+np.where(cw[ys,xs]<0,.075,.04)*cw[ys,xs])[:,None];A_*=(1-.16*stitch)[:,None]
+    base=.80+.10*(n1-.5)+.10*(n2-.5)+.07*(n3-.5);A_=base[:,None]*Al;cw=dh-bl(dh,30);cw=np.clip(cw/(cw[mask].std()*2.2),-1.6,1.);A_*=(1+np.where(cav[ys,xs]<0,.13,.07)*cav[ys,xs]+np.where(cw[ys,xs]<0,.028,.02)*cw[ys,xs])[:,None];A_*=(1-.16*stitch)[:,None]
     j=jean[ys,xs];hj=j-bl(jean,16)[ys,xs]
     if kind=='field':A_*=(1+np.where(part==1,.25*hj,0))[:,None]
     # 해짐과 때

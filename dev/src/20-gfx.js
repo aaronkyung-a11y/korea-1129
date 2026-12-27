@@ -130,7 +130,7 @@ const KIND={
     }`},
   leaf:{map:`{vec2 a=dFdx(vMapUv)*2048.,b=dFdy(vMapUv)*2048.;float lo=.5*log2(max(max(dot(a,a),dot(b,b)),1.));/* 멀어져도 잎이 성기어 보이지 않게 */diffuseColor.a*=1.+min(lo,5.)*.3;vec3 vd=normalize(vWP-cameraPosition);diffuseColor.rgb*=1.+.35*pow(max(dot(vd,uSun),0.),4.);diffuseColor.rgb*=1.-.18*uWet;
     #ifdef TILE
-    /* 포기 밑동은 서로 가려 어둡고, 낮은 해에는 잎이 하얗게 뜨지 않게 누른다 */diffuseColor.rgb*=mix(.34,1.,smoothstep(.0,.62,vLy.y))*mix(.62,1.,smoothstep(.08,.40,uSun.y));
+    /* 포기 밑동은 서로 가려 어둡고, 낮은 해에는 잎이 하얗게 뜨지 않게 누른다 */diffuseColor.rgb*=mix(.60,1.,smoothstep(.0,.62,vLy.y))*mix(.84,1.,smoothstep(.08,.40,uSun.y));
     #endif
 
     #ifdef TREE

@@ -45,7 +45,7 @@ const A={ctx:null,buf:{},on:false,voices:0,
   jobs:[],
   syn(name,dur,f){this.jobs.push(()=>this.syn0(name,dur,f))},
   /* 첫 터치가 멈칫하지 않게 조금씩 나눠 만든다 */pump(){const t=performance.now();while(this.jobs.length&&performance.now()-t<9)this.jobs.shift()();if(this.jobs.length)setTimeout(()=>this.pump(),4)},
-  syn0(name,dur,f){const sr=this.ctx.sampleRate,n=Math.floor(dur*sr),b=this.ctx.createBuffer(1,n,sr),d=b.getChannelData(0);f(d,sr,n);this.buf[name]=b},
+  syn0(name,dur,f){if(this.buf[name])return;const sr=this.ctx.sampleRate,n=Math.floor(dur*sr),b=this.ctx.createBuffer(1,n,sr),d=b.getChannelData(0);f(d,sr,n);this.buf[name]=b},
   make(){const S=(n,d,f)=>this.syn(n,d,f),W=()=>Math.random()*2-1;
     const shot=(n,o)=>S(n,o.d||1.1,(d,sr,N)=>{let l1=0,l2=0,l3=0,ph=0;for(let i=0;i<N;i++){const t=i/sr,w=W();
       const fc=lerp(o.lo,o.hi,Math.exp(-t*o.sw));const k=1-Math.exp(-TAU*fc/sr);l1+=(w-l1)*k;l2+=(l1-l2)*k;l3+=(w-l3)*.045;
@@ -95,9 +95,9 @@ const A={ctx:null,buf:{},on:false,voices:0,
     S('blip',.09,(d,sr,N)=>{for(let i=0;i<N;i++){const t=i/sr;d[i]=(W()*.12+Math.sin(TAU*1250*t)*.1)*Math.sin(PI*t/.09)}});
   },
   /* 위치가 있으면 거리·방향·소리의 속도를 따진다 */
-  play(n,o={}){if(!this.on||!this.buf[n])return;const c=this.ctx;let g=o.g??1,pan=0,cut=20000,del=o.delay||0,rv=o.rv??.25;
+  play(n,o={}){if(!this.on||!this.buf[n])return;const c=this.ctx;let g=o.g??1;if(this.boomOk&&(n==='far'||n==='incoming')){if(n==='far'){n=Math.random()<.5?'bf1':'bf2';g*=.55}else n='inc2'}let pan=0,cut=20000,del=o.delay||0,rv=o.rv??.25;
     if(o.p){const dx=o.p.x-cam.position.x,dy=o.p.y-cam.position.y,dz=o.p.z-cam.position.z,D=hyp(dx,dy,dz),ref=o.ref||9;
-      g*=ref/(ref+Math.max(0,D-1.5));if(g<.012)return;const s=Math.sin(P.yaw),k=Math.cos(P.yaw);pan=clamp((dx*k-dz*s)/(D+2),-1,1)*.85;cut=clamp(21000*Math.exp(-D/85),700,20000);del+=Math.min(D/340,.9);rv+=clamp(D/110)*.7}
+      g*=ref/(ref+Math.max(0,D-1.5));if(g<.012)return;const s=Math.sin(P.yaw),k=Math.cos(P.yaw);pan=clamp((dx*k-dz*s)/(D+2),-1,1)*.85;cut=o.cut?20000:clamp(21000*Math.exp(-D/85),700,20000);del+=Math.min(D/340,.9);rv+=clamp(D/110)*.7}
     if(this.voices>34&&(o.pri||0)<1)return;
     const s=c.createBufferSource();s.buffer=this.buf[n];s.playbackRate.value=(o.r||1)*(1+(Math.random()-.5)*(o.v??.07));
     const G=c.createGain();G.gain.value=g;let x=s;

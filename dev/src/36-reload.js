@@ -1,9 +1,16 @@
 /* ───────── 재장전: 손과 탄창이 화면 안에서 보이고, 소리가 그 동작에 맞는다 ─────────
    소리는 실제로 녹음한 총과 쇠붙이 소리(OpenGameArt, CC0)를 동작마다 겹쳐 만든 것이다. */
 const FOLEY={han:'cloth',pou:'cloth',mout:'magout',min:'magin',tap:'magin',bb:'bolt',bf:'bolt',bb2:'bolt',bf2:'bolt',gcl:'cloth',gse:'clipin',gpu:'clipin',gbo:'bolt',gdr:'clipin',zin:'magin',zlo:'bolt',aca:'ric',ash:'magin',abr:'bolt'};
-A.foley=function(){const c=this.ctx;if(!this.fl_)this.fl_=Promise.all([AX.bin('reload.mp3'),AX.bin('reload.json')]).then(([b,j])=>new Promise((ok,no)=>{const p=c.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(()=>{})}).then(B=>{const J=JSON.parse(new TextDecoder().decode(j)),d=B.getChannelData(0),sr=B.sampleRate;
+A.foley=function(){if(!this.fl_)this.fl_=[this.pack('reload').then(()=>{this.foleyOk=true}),this.pack('boom').then(()=>{this.boomOk=true})].map(p=>p.catch(()=>{/* 못 풀면 합성한 소리로 대신한다 */}))};
+A.pack=function(f){const c=this.ctx;return Promise.all([AX.bin(f+'.mp3'),AX.bin(f+'.json')]).then(([b,j])=>new Promise((ok,no)=>{const p=c.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(()=>{})}).then(B=>{const J=JSON.parse(new TextDecoder().decode(j)),d=B.getChannelData(0),sr=B.sampleRate;
   /* 풀린 소리의 앞에 붙는 빈틈은 기기마다 다르다. 맨 앞의 신호음으로 자리를 맞춘다 */let m=0,at=0;for(let i=0;i<sr*.25;i++)if(Math.abs(d[i])>m){m=Math.abs(d[i]);at=i}const z=at/sr-30/44100;
-  for(const k in J){const s=Math.max(0,Math.floor((z+J[k][0]-.0015)*sr)),n=Math.floor((J[k][1]+.004)*sr),q=c.createBuffer(1,n,sr),e=q.getChannelData(0);for(let i=0;i<n;i++)e[i]=(d[s+i]||0)*Math.min(1,i/40,(n-i)/200);this.buf[k]=q}this.foleyOk=true})).catch(()=>{/* 못 풀면 합성한 소리로 대신한다 */})};
+  for(const k in J){const s=Math.max(0,Math.floor((z+J[k][0]-.0015)*sr)),n=Math.floor((J[k][1]+.004)*sr),q=c.createBuffer(1,n,sr),e=q.getChannelData(0);for(let i=0;i<n;i++)e[i]=(d[s+i]||0)*Math.min(1,i/40,(n-i)/200);this.buf[k]=q}}))};
+/* 포탄: 휘파람은 떨어지는 때에 맞춰 끝나고, 터지는 소리는 가까우면 찢어지고 멀면 뭉툭하다. 겹치는 휘파람은 셋까지만 */
+A.fall=function(x,z,T,g=1){if(!this.on)return;const D=hyp(x-P.x,z-P.z),n=this.ctx.currentTime;this.fw=(this.fw||[]).filter(t=>t>n);if(this.fw.length>2&&D>16||this.fw.length>4)return;this.fw.push(n+T);
+  const p={x,y:W.ground(x,z)+6,z};if(!this.boomOk)return this.play('incoming',{p,g:.8*g,ref:26});const k=pick(['inc1','inc2','inc3']),L=this.buf[k].duration;return this.play(k,{p,g:.78*g,ref:20,pri:1,v:.02,r:Math.max(.9,L/T),rv:.12,cut:1})};
+A.blast=function(p,s=1,o={}){if(!this.on)return;const D=hyp(p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z);if(!this.boomOk)return this.play('boom',{p,g:1.35*Math.min(1.3,s),ref:20,pri:1,r:1.12-s*.16,rv:.5});
+  const r=1.14-s*.14,nr=1-smooth(28,75,D);if(o.water)this.play('bwt',{p,g:1.5*Math.min(1.3,s),ref:22,pri:1,r,rv:.4});else{if(nr>.02)this.play(pick(['bm1','bm2','bm3']),{p,g:1.7*Math.min(1.3,s)*nr,ref:22,pri:1,r,rv:.35,cut:1});if(nr<.98)this.play(pick(['bf1','bf2']),{p,g:2.1*Math.min(1.35,s)*(1-nr),ref:34,pri:1,r,rv:.55,cut:1});if(D<24&&s>.6)this.play('deb',{p,g:.55*Math.min(1.2,s),ref:9,rv:.05,delay:.35,r:R(.9,1.1)})}
+  if(D<34){/* 터지는 순간에는 다른 소리가 물러난다 */const t=this.ctx.currentTime+D/340,d=this.mus.gain,b=OPT.music*.55;d.cancelScheduledValues(t);d.setTargetAtTime(b*.35,t,.03);d.setTargetAtTime(b,t+.7,.6)}};
 /* 손에서 나는 소리: 총성에 묻히지 않게 따로 내보내고, 그 순간 둘레를 살짝 낮춘다 */
 A.hand=function(n,g=1,o={}){if(!this.on)return;if(!this.buf[n])n=FOLEY[n];if(o.duck){const t=this.ctx.currentTime+(o.at||0),d=this.dk.gain;d.cancelScheduledValues(t);d.setTargetAtTime(o.duck,t,.012);d.setTargetAtTime(1,t+(o.hold||.16),.14)}return this.play(n,Object.assign({g,rv:.05,v:.05,pri:1,bus:this.hb},o))};
 /* 살아 있는 손: 두 손 모양 사이를 잇고, 팔은 손목에서 팔꿈치 쪽으로 뻗는다 */
