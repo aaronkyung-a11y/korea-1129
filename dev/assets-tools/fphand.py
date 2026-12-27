@@ -30,10 +30,16 @@ for nme,side,kw in(('R','R',dict(cu=(.80,1.15,.75),th=(.35,.35,.45,.25),idx=(.42
     n=np.zeros_like(P);fc=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]])
     for k in range(3):np.add.at(n,t[:,k],fc)
     n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12);u=UV[key[:,1]];uu=np.c_[(u[:,0]-.355)/.415,1-u[:,1]/.2075]
-    p=P[key[:,0]];print(nme,len(tri),p.min(0).round(3),p.max(0).round(3));G.append(dict(name='fp'+nme,p=p,n=n[key[:,0]],uv=uu,tri=tri))
+    # 같은 살갗, 다른 손 모양: 재장전할 때 이 사이를 부드럽게 잇는다
+    alt={}
+    for an,kk in ({'c':dict(cu=(.52,.70,.40),th=(.62,.42,.30,.42)),'h':dict(cu=(.72,1.20,.80),th=(.30,.30,.40,.25))} if side=='R' else {'m':dict(cu=(.86,1.22,.80),th=(.30,.30,.30,.10)),'o':dict(cu=(.16,.24,.14),th=(.02,.05,.05,.0))}).items():
+        Q=pose(side,**kk);m=np.zeros_like(Q);fc=np.cross(Q[t[:,1]]-Q[t[:,0]],Q[t[:,2]]-Q[t[:,0]])
+        for k in range(3):np.add.at(m,t[:,k],fc)
+        m/=np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-12);alt[an]=(Q[key[:,0]],m[key[:,0]])
+    p=P[key[:,0]];print(nme,len(tri),p.min(0).round(3),p.max(0).round(3));G.append(dict(name='fp'+nme,p=p,n=n[key[:,0]],uv=uu,tri=tri,alt=alt))
 json.dump([dict(name=g['name'],p=g['p'].ravel().round(6).tolist(),a=np.c_[g['uv'],g['n']*.25].ravel().round(6).tolist(),i=g['tri'].ravel().tolist(),t=[2400]) for g in G],open('work/g.json.fp','w'))
 s=open('lod.mjs').read().replace("work/g.json'","work/g.json.fp'").replace("work/lod.json","work/lod.fp.json");open('lodfp.mjs','w').write(s);print(subprocess.run(['node','lodfp.mjs'],capture_output=True,text=True).stdout)
-L=json.load(open('work/lod.fp.json'));np.savez('work/fp.npz',**{g['name']+'_'+k:g[k] for g in G for k in('p','n','uv')},**{g['name']+'_i':np.array(L[g['name']][0]) for g in G})
+L=json.load(open('work/lod.fp.json'));np.savez('work/fp.npz',**{g['name']+'_'+k:g[k] for g in G for k in('p','n','uv')},**{g['name']+'_i':np.array(L[g['name']][0]) for g in G},**{f"{g['name']}_{a}{k}":g['alt'][a][j] for g in G for a in g['alt'] for j,k in((0,'p'),(1,'n'))})
 # 손 그림(1024×512)
 c=lin(rd(TEX+'skin_young_asian_male.jpg')[...,::-1]).astype(np.float32);u0,u1,v1=.355,.770,.2075;c=c[int((1-v1)*2048):,int(u0*2048):int(u1*2048)];m=np.median(c[c.shape[0]//3:c.shape[0]//2,c.shape[1]//3:],(0,1));c=c*(np.array([.50,.335,.235])/m)**.8*np.array([.80,.74,.68]);c=cv2.resize(c.astype(np.float32),(1024,512),interpolation=cv2.INTER_CUBIC)
 L_=c.mean(2);b=cv2.GaussianBlur(L_,(0,0),10);cav=L_-b;rng=np.random.default_rng(3);ns=sum(cv2.resize(rng.random((k,2*k),dtype=np.float32),(1024,512),interpolation=cv2.INTER_CUBIC)*w for k,w in((9,.45),(28,.3),(110,.25)))

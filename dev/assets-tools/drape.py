@@ -1,6 +1,7 @@
 """옷을 몸 위에서 실제로 늘어뜨려 주름을 만든다. 결과: 낮은 그물의 새 자리와, 그림 칸마다의 법선·깊이"""
 import numpy as np,ctypes,cv2,sys,time
 from ras import *
+from loose import loosen
 C=ctypes.CDLL('./cloth.so');f=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float));ip=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_int))
 ss=lambda a,b,x:np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 def vn(p,t):
@@ -18,6 +19,7 @@ def lap(p,E,k=.5,it=1,w=None):
     return p
 Z=np.load('work/wear.npz');tri=Z['cl_tri'];uv=Z['cl_uv'];hv=Z['cl_hv']
 def drape(P,P2par):
+    P=loosen(P,Z['cl_part'],Z['cl_w'][:,[5,6,8,9]].sum(1),P2par['k'])
     key,inv=np.unique(np.round(P,5),axis=0,return_inverse=True);inv=inv.reshape(-1);first=np.zeros(len(key),int);first[inv]=np.arange(len(P));V=P[first];part=Z['cl_part'][first].astype(float)[:,None];wa=Z['cl_w'][first][:,[5,6,8,9]].sum(1,keepdims=True);T=inv[tri];ut=tri.copy();U=uv.copy()
     E,_=edges(T);cnt={}
     e=np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1);u,c=np.unique(e[:,0]*(1<<32)+e[:,1],return_counts=True);bd=np.zeros((len(V),1));b=u[c==1];bd[(b>>32).astype(int)]=1;bd[(b&0xffffffff).astype(int)]=1
@@ -30,7 +32,7 @@ def drape(P,P2par):
         if lv==1:V=lap(V,E,.5,6,1-np.clip(bd,0,1));X=V.copy()
         n0=vn(V,T);y=V[:,1];ax=abs(V[:,0]);arm=(part[:,0]<.5)&(wa[:,0]>.5);leg=part[:,0]>.5;body=~arm&~leg
         nz=.5+.25*(np.sin(V[:,0]*37+V[:,1]*23+1)+np.sin(V[:,2]*41-V[:,1]*31+V[:,0]*17));ev=np.where(leg,.006+.10*np.exp(-((y-.48)/.085)**2)+.12*ss(.30,.13,y)+.05*np.exp(-((y-.86)/.06)**2)+.09*(nz-.5),np.where(arm,.020+.13*np.exp(-((y-1.14)/.075)**2)+.07*ss(1.06,.95,y)+.09*(nz-.5),.022+.15*np.exp(-((y-1.055)/.055)**2)+.06*np.exp(-(((ax-.14)/.04)**2+((y-1.30)/.07)**2))+.09*(nz-.5)))*P2par['v']
-        eh=np.where(leg,.045,np.where(arm,.05,.06))*P2par['h'];hi=np.where(leg,.017+.010*ss(.45,.2,y),np.where(arm,.015,.018+.016*np.exp(-((y-1.05)/.05)**2)))*P2par['o'];lo=np.where(leg,-.012,np.where(arm,-.010,-.009))
+        eh=np.where(leg,.045,np.where(arm,.05,.05))*P2par['h'];hi=np.where(leg,.017+.010*ss(.45,.2,y),np.where(arm,.015,.018+.016*np.exp(-((y-1.05)/.05)**2)))*P2par['o'];lo=np.where(leg,-.012,np.where(arm,-.010,-.009))
         pin=np.clip(bd[:,0],0,1)*.9;pin=np.maximum(pin,np.where(body,.5*np.exp(-((y-.985)/.016)**2),0));pin=np.maximum(pin,np.where(~leg,ss(1.40,1.46,y)*.4,0));pin=np.maximum(pin,np.where(leg,ss(.97,1.0,y)*.6,0));hi=np.where(pin>.4,.003,hi);nk=ss(1.40,1.44,y)*(ax<.12)*(~arm);pin=np.maximum(pin,nk*.95);lo=lo*(1-nk)
         def rest(Q):
             d=V[Q[:,1]]-V[Q[:,0]];l=np.linalg.norm(d,axis=1);a=(d[:,1]/np.maximum(l,1e-9))**2;m=(ev[Q[:,0]]+ev[Q[:,1]])/2;h=(eh[Q[:,0]]+eh[Q[:,1]])/2;return (l*(1+m*a+h*(1-a))).astype(np.float32)
@@ -49,7 +51,7 @@ def bake(D,N=1024,sm=26):
     return out,S,cv2.resize(m,(N,N),interpolation=cv2.INTER_AREA)>.3
 if __name__=='__main__':
     R={}
-    for k,src,par in(('field','cl_m',dict(v=1,h=1,o=1,b=.28)),('hanbok','cl_m',dict(v=1.15,h=1.7,o=1.7,b=.16)),('quilt','cl_p',dict(v=.55,h=.5,o=.8,b=.35))):
+    for k,src,par in(('field','cl_m',dict(k='field',v=1.35,h=1.5,o=1.15,b=.24)),('hanbok','cl_m',dict(k='hanbok',v=1.2,h=1.8,o=1.7,b=.15)),('quilt','cl_p',dict(k='quilt',v=.6,h=.6,o=.85,b=.35))):
         D=drape(Z[src],par);(gx,gy,h),S,m=bake(D);d=(S[:len(D['first'])]-Z[src][D['first']])[D['inv']];R.update({k+'_gx':gx,k+'_gy':gy,k+'_h':h,k+'_d':d});print(k,'낮은 그물 옮김(mm)',np.round(np.percentile(np.linalg.norm(d,axis=1)*1000,[50,95,100]),1),'기울기',np.abs(gx[m]).mean().round(3))
         # 확인용: 빛을 비춘 앞모습
         nn=vn(D['X'],D['T']);X=D['X'];o=[]

@@ -40,7 +40,7 @@ c,n,r=acg('Fabric061',.9);put(256,512,256,256,grey(c,.80,.75,.1),n=n*[1.0,1.0,1]
 c,n,r=acg('Concrete034');rng=np.random.default_rng(8);sc=np.zeros((512,512),np.float32)
 for _ in range(70):
     p=rng.random(2)*512;a=rng.random()*6.28;L_=rng.random()**2*60+4;cv2.line(sc,tuple(int(t) for t in p),(int(p[0]+np.cos(a)*L_),int(p[1]+np.sin(a)*L_)),float(rng.random()),1,cv2.LINE_AA)
-g=grey(cv2.resize(c,(512,512),interpolation=cv2.INTER_AREA),.78,1.6,.1);spk=cv2.resize(rng.random((256,256),dtype=np.float32),(512,512));g*=(.93+.14*spk)[...,None];big=cv2.resize(rng.random((6,6),dtype=np.float32),(512,512),interpolation=cv2.INTER_CUBIC);g*=(.82+.34*big)[...,None];g=g*(1-.45*sc[...,None])+.45*sc[...,None]*.95
+g=grey(cv2.resize(c,(512,512),interpolation=cv2.INTER_AREA),.78,.55,.1);spk=cv2.resize(rng.random((256,256),dtype=np.float32),(512,512));g*=(.88+.24*spk)[...,None];big=cv2.resize(rng.random((6,6),dtype=np.float32),(512,512),interpolation=cv2.INTER_CUBIC);g*=(.92+.16*big)[...,None];g=g*(1-.45*sc[...,None])+.45*sc[...,None]*.95
 hh=cv2.resize(spk,(256,256))*.35;put(512,512,256,256,np.clip(g,0,1),n=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*2,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*2,np.ones((256,256),np.float32)]),r=np.clip(.72-.25*cv2.resize(sc,(256,256)),0,1))
 # 위장망을 씌운 철모
 d=ACG+'Net001A/Net001A_1K-JPG_';nc=rd(d+'Color.jpg')[...,::-1];nn=rd(d+'NormalGL.jpg')[...,::-1]*2-1;no=rd(d+'Opacity.jpg');no=no if no.ndim==2 else no[...,0];q=768;nc,nn,no=[cv2.resize(t[:q,:q],(512,512),interpolation=cv2.INTER_AREA) for t in(nc,nn,no)]

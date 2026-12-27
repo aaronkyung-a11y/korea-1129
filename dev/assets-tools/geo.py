@@ -37,7 +37,7 @@ def rot(axis,a):
 def align(a,b):
     a=a/np.linalg.norm(a);b=b/np.linalg.norm(b);v=np.cross(a,b);n=np.linalg.norm(v)
     return np.eye(3) if n<1e-9 else rot(v/n,np.arctan2(n,a@b))
-def posed(v,curl=(.55,.75,.5),thumb=.35,spread=0.,out=.0):
+def posed(v,curl=(.55,.75,.5),thumb=.35,spread=0.,out=.0,curlL=None,thumbL=None):
     """v(MakeHuman 좌표)를 팔을 내린 우리 기본 자세로. 반환: 뼈마다 4x4"""
     J={n:bone(v,n) for n in BN};M={}
     def app(n,R,piv):
@@ -57,9 +57,9 @@ def posed(v,curl=(.55,.75,.5),thumb=.35,spread=0.,out=.0):
         ax=cur('finger2-1.'+s)-cur('finger5-1.'+s);ax/=np.linalg.norm(ax)
         for f in range(2,6):
             for k in range(1,4):
-                c=curl[k-1]*(1+(f-2)*.08);app(f'finger{f}-{k}.'+s,rot(ax,-sg*c),cur(f'finger{f}-{k}.'+s))
+                c=(curlL if s=='L' and curlL else curl)[k-1]*(1+(f-2)*.08);app(f'finger{f}-{k}.'+s,rot(ax,-sg*c),cur(f'finger{f}-{k}.'+s))
         d=cur('finger1-3.'+s,1)-cur('finger1-1.'+s);ta=np.cross(d,np.array([-sg,0,0.]));ta/=np.linalg.norm(ta)
-        for k in(1,2,3):app(f'finger1-{k}.'+s,rot(ta,thumb*(1 if k==1 else .8)),cur(f'finger1-{k}.'+s))
+        for k in(1,2,3):app(f'finger1-{k}.'+s,rot(ta,thumbL[k-1] if s=='L' and thumbL is not None else thumb*(1 if k==1 else .8)),cur(f'finger1-{k}.'+s))
         app('upperleg01.'+s,align(cur('lowerleg01.'+s)-cur('upperleg01.'+s),np.array([0,-1,0.])),cur('upperleg01.'+s))
         app('lowerleg01.'+s,align(cur('foot.'+s)-cur('lowerleg01.'+s),np.array([0,-1,0.])),cur('lowerleg01.'+s))
         t=cur('toe1-1.'+s)+cur('toe5-1.'+s)-2*cur('foot.'+s);app('foot.'+s,rot([0,1,0],-np.arctan2(t[0],t[2])),cur('foot.'+s))

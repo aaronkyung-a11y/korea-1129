@@ -35,12 +35,13 @@ const A={ctx:null,buf:{},on:false,voices:0,
     this.master=c.createGain();this.master.gain.value=OPT.vol;
     this.lp=c.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=20000;
     this.sfx=c.createGain();this.sfx.gain.value=.9;this.mus=c.createGain();this.mus.gain.value=OPT.music*.55;
-    this.sfx.connect(this.lp);this.mus.connect(this.lp);this.lp.connect(comp);comp.connect(this.master);this.master.connect(c.destination);
+    this.dk=c.createGain();this.sfx.connect(this.dk);this.mus.connect(this.dk);this.dk.connect(this.lp);this.lp.connect(comp);comp.connect(this.master);this.master.connect(c.destination);
+    /* 내 손에서 나는 소리는 전장 소리와 섞어 누르지 않는다 */this.hb=c.createGain();this.hb.gain.value=.62;this.lp2=c.createBiquadFilter();this.lp2.type='lowpass';this.lp2.frequency.value=20000;const lim=c.createDynamicsCompressor();lim.threshold.value=-5;lim.ratio.value=12;lim.attack.value=.001;lim.release.value=.08;this.hb.connect(this.lp2);this.lp2.connect(lim);lim.connect(this.master);
     /* 산에 부딪혀 돌아오는 메아리 */
     const ir=c.createBuffer(2,c.sampleRate*2.2,c.sampleRate);
     for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){const t=i/c.sampleRate;let e=Math.exp(-t*3.4)*.5;for(const[q,g]of[[.13,.7],[.31,.5],[.55,.34],[.9,.2]])if(t>q)e+=g*Math.exp(-(t-q)*22);l+=((Math.random()*2-1)-l)*lerp(.5,.08,clamp(t/1.4));d[i]=l*e}}
     this.rev=c.createConvolver();this.rev.buffer=ir;this.revG=c.createGain();this.revG.gain.value=.34;this.rev.connect(this.revG);this.revG.connect(this.lp);
-    this.make();this.on=true;this.pump();c.resume();MU.start()},
+    this.make();this.on=true;this.pump();this.foley();c.resume();MU.start()},
   jobs:[],
   syn(name,dur,f){this.jobs.push(()=>this.syn0(name,dur,f))},
   /* 첫 터치가 멈칫하지 않게 조금씩 나눠 만든다 */pump(){const t=performance.now();while(this.jobs.length&&performance.now()-t<9)this.jobs.shift()();if(this.jobs.length)setTimeout(()=>this.pump(),4)},
@@ -102,13 +103,14 @@ const A={ctx:null,buf:{},on:false,voices:0,
     const G=c.createGain();G.gain.value=g;let x=s;
     if(cut<16000){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;s.connect(f);x=f}
     x.connect(G);let out=G;if(c.createStereoPanner&&pan){const p=c.createStereoPanner();p.pan.value=pan;G.connect(p);out=p}
-    out.connect(this.sfx);if(rv>.02){const r=c.createGain();r.gain.value=rv;out.connect(r);r.connect(this.rev)}
+    out.connect(o.bus||this.sfx);if(rv>.02){const r=c.createGain();r.gain.value=rv;out.connect(r);r.connect(this.rev)}
     this.voices++;s.onended=()=>{this.voices--};s.start(c.currentTime+del);return s},
   loops:{},
   loop(n,g,rate=1){if(!this.on)return;if(!this.buf[n]){if(g){clearTimeout(this['w'+n]);this['w'+n]=setTimeout(()=>Lv.play&&this.loop(n,g,rate),300)}return}let L=this.loops[n];if(!L){if(!g)return;const s=this.ctx.createBufferSource();s.buffer=this.buf[n];s.loop=true;const G=this.ctx.createGain();G.gain.value=0;s.connect(G);G.connect(this.sfx);s.start();L=this.loops[n]={s,G}}
     L.G.gain.setTargetAtTime(g,this.ctx.currentTime,.25);L.s.playbackRate.setTargetAtTime(rate,this.ctx.currentTime,.2)},
   quiet(){for(const k in this.loops)this.loop(k,0)},
-  muffle(t){if(!this.on)return;const n=this.ctx.currentTime,f=this.lp.frequency;f.cancelScheduledValues(n);f.setValueAtTime(520,n);f.exponentialRampToValueAtTime(20000,n+t)}
+  muffle(t){if(!this.on)return;const n=this.ctx.currentTime;for(const l of[this.lp,this.lp2]){const f=l.frequency;f.cancelScheduledValues(n);f.setValueAtTime(520,n);f.exponentialRampToValueAtTime(20000,n+t)}},
+  mute(on){if(!this.on)return;const t=this.ctx.currentTime;this.sfx.gain.setTargetAtTime(on?0:.9,t,.05);this.hb.gain.setTargetAtTime(on?0:.62,t,.05)}
 };
 /* ───────── 음악: 느린 현악 + 북. 분위기(mood)에 따라 층이 붙는다 ───────── */
 const MU={mood:'none',step:0,t:0,timer:0,

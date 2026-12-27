@@ -71,16 +71,16 @@ def tile(kind):
     for cy,cx_,w,m in((1.14,0,.075,arm),(.50,0,.085,part==1),(1.0,0,.05,body),(.12,0,.05,part==1)):
         u=(y-cy)+z*.55*np.where(part==1,-1,1)+x*.25;ridge=np.sin(u*92+ph*4.2+n2*5)+.6*np.sin(u*151-ph*3.1+n1*6);wr+=m*np.exp(-((y-cy)/w)**2)*ridge*np.clip(n2*2.2-.75,0,1)*.7
     wr2=put(wr*.0);wr2,_=dilate(wr2,mask,8);gxW=cv2.Sobel(wr2,cv2.CV_32F,1,0,ksize=3)/8*sc*1.6;gyW=cv2.Sobel(wr2,cv2.CV_32F,0,1,ksize=3)/8*sc*1.6
-    GX=dgx*(1.0 if kind=='hanbok' else 1.4)+gxH;GY=dgy*(1.0 if kind=='hanbok' else 1.4)+gyH
+    sF={'field':1.85,'quilt':1.6,'hanbok':1.45}[kind];GX=dgx*sF+gxH;GY=dgy*sF+gyH
     # 밝기: 접힌 골은 어둡게, 등성이는 밝게
     cav=dh-bl(dh,9);cav=np.clip(cav/(cav[mask].std()*2.2),-1.8,1.);c2=wr2-bl(wr2,6);c2=np.clip(c2/.0009,-1,1)
-    base=.80+.10*(n1-.5)+.10*(n2-.5)+.07*(n3-.5);A_=base[:,None]*Al;A_*=(1+np.where(cav[ys,xs]<0,.17,.05)*cav[ys,xs])[:,None];A_*=(1-.16*stitch)[:,None]
+    base=.80+.10*(n1-.5)+.10*(n2-.5)+.07*(n3-.5);A_=base[:,None]*Al;cw=dh-bl(dh,30);cw=np.clip(cw/(cw[mask].std()*2.2),-1.6,1.);A_*=(1+np.where(cav[ys,xs]<0,.21,.10)*cav[ys,xs]+np.where(cw[ys,xs]<0,.075,.04)*cw[ys,xs])[:,None];A_*=(1-.16*stitch)[:,None]
     j=jean[ys,xs];hj=j-bl(jean,16)[ys,xs]
     if kind=='field':A_*=(1+np.where(part==1,.25*hj,0))[:,None]
     # 해짐과 때
     wear=np.zeros(len(P));wear+=.10*(part==1)*np.exp(-((y-.49)/.07)**2)*(z>0)+.08*arm*np.exp(-((y-1.14)/.05)**2)*(z<0);A_*=(1+wear*(.6+n2))[:,None]
     dirt=np.zeros(len(P));dirt+=(part==1)*ss(.42,.05,y)*.85+.5*(part==1)*np.exp(-((y-.48)/.09)**2)*(z>-.02)+.30*arm*ss(1.0,.88,y)+.25*body*ss(1.05,.88,y)
-    dirt=np.clip(dirt*ss(.30,.72,n1*.6+n2*.4+.12),0,1)*{'field':.62,'coat':.35,'quilt':.60,'hanbok':.45}[kind];mud=np.array([.62,.50,.36])*(.78+.4*n3[:,None]);A_=A_*(1-dirt[:,None])+mud*dirt[:,None]*A_.mean()*1.02
+    dirt=np.clip(dirt*ss(.30,.72,n1*.6+n2*.4+.12),0,1)*{'field':.40,'coat':.35,'quilt':.45,'hanbok':.36}[kind];mud=np.array([.62,.50,.36])*(.78+.4*n3[:,None]);A_=A_*(1-dirt[:,None])+mud*dirt[:,None]*A_.mean()*1.02
     sweat=.16*body*np.exp(-(((ax-.15)/.05)**2+((y-1.24)/.07)**2))+.10*body*(z<0)*np.exp(-((ax/.06)**2+((y-1.3)/.12)**2));A_*=(1-sweat*(kind!='quilt'))[:,None]
     A_[(NN[:,1]<-.75)&(part==0)&(y<1.0)]*=.6
     im=np.zeros((N,N,3),np.float32);im[ys,xs]=np.clip(A_,0.02,1.25);im,_=dilate(im,mask,14);im[im.sum(2)==0]=.7

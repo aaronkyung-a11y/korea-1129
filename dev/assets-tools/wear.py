@@ -30,7 +30,7 @@ for k,mods in bodies.items():
         VM=v
 # 손
 hands={}
-for k,kw in dict(grip=dict(curl=(.75,1.05,.7),thumb=.42),open=dict(curl=(.30,.38,.25),thumb=.18)).items():
+for k,kw in dict(grip=dict(curl=(.75,1.05,.7),thumb=.42,curlL=(.62,1.22,.92),thumbL=(.95,.42,.30)),open=dict(curl=(.30,.38,.25),thumb=.18)).items():
     ap,_,_=fit(VM,**kw);P=ap(VM,W);f=np.where(np.isin(REG[FV[:,0]],[5,6]))[0]
     f=f[(UV[FU[f]][:,:,1].max(1)<.2)&(UV[FU[f]][:,:,0].min(1)>.34)];t,tu=basetris(f)
     if 'hd_tri' not in out:key,tri=uniq(t,tu);out['hd_tri']=tri;out['hd_uv']=UV[key[:,1]];out['hd_hv']=key[:,0];out['hd_w']=OW[key[:,0]];hk=key;ht=t

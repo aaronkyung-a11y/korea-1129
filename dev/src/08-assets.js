@@ -1,6 +1,6 @@
 /* ───────── 사진 질감과 사람 자료 ─────────
    사람: MakeHuman(CC0) 인체로 만든 얼굴 16명·옷·손. 질감·하늘·식물·바위: Poly Haven, ambientCG(CC0) 사진과 스캔.
-   걸음과 자세: CMU 모션 캡처(mocap.cs.cmu.edu, 자유 이용). */
+   걸음과 자세: CMU 모션 캡처(mocap.cs.cmu.edu, 자유 이용). 재장전 소리: OpenGameArt의 CC0 녹음. */
 const AXD=/*AXD*/{};
 const AX={jobs:[],n:0,
   url:k=>AXD[k]||'assets/'+k,

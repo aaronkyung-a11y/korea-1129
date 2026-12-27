@@ -8,7 +8,7 @@ cam.rotation.order='YXZ';
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.castShadow=true;scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xffffff,0x444444,.6);scene.add(hemi);
 const vmSun=new THREE.DirectionalLight(0xffffff,2),vmHemi=new THREE.HemisphereLight(0xffffff,0x444444,.6),vmFlash=new THREE.PointLight(0xffc070,0,3,1.5);
-vmFlash.position.set(.05,.05,-1);vmScene.add(vmSun,vmSun.target,vmHemi,vmFlash);
+vmFlash.position.set(.05,.05,-1);/* 밤이나 그늘에서도 손과 총의 모양은 보이게, 왼 어깨 너머에서 드는 여린 빛. 재장전할 때 조금 밝아진다 */const vmFill=new THREE.DirectionalLight(0xffffff,0);vmFill.position.set(-.75,.85,.9);vmScene.add(vmSun,vmSun.target,vmHemi,vmFlash,vmFill,vmFill.target);
 /* 개수를 바꾸면 셰이더를 다시 컴파일하므로 점광원은 네 개를 돌려 쓴다 */
 const flashL=[0,1].map(()=>{const l=new THREE.PointLight(0xffa050,0,40,1.6);scene.add(l);return{l,t:0,d:1,i:0}}),fireL=[0,1].map(()=>{const l=new THREE.PointLight(0xff8a3c,0,16,1.5);scene.add(l);return l});
 let flashI=0;const flash=(p,i,col=0xffa050,d=.12,dist=40)=>{const f=flashL[flashI++%2];f.l.position.copy(p);f.l.color.set(col);f.l.distance=dist;f.i=i;f.d=d;f.t=d};
@@ -249,13 +249,13 @@ const skyMat=new THREE.ShaderMaterial({uniforms:SKY,side:THREE.BackSide,depthWri
    c+=uFl*vec3(1.,.55,.25)*exp(-y*9.);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,20),skyMat);sky.frustumCulled=false;/* 하늘은 맨 나중에: 가려진 데는 셈하지 않는다 */sky.renderOrder=90;scene.add(sky);
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null;
-const envGround=new THREE.Mesh(new THREE.CircleGeometry(60,20),new THREE.MeshBasicMaterial({color:0x333333,side:THREE.DoubleSide}));envGround.rotation.x=-PI/2;envGround.position.y=-1.5;
+const _cw_=new Col(1,1,1),envGround=new THREE.Mesh(new THREE.CircleGeometry(60,20),new THREE.MeshBasicMaterial({color:0x333333,side:THREE.DoubleSide}));envGround.rotation.x=-PI/2;envGround.position.y=-1.5;
 /* 빛의 짜임새: 고른 빛은 줄이고 하늘 사진과 해에서 오는 빛을 키운다 */const LK={a:.3,s:2.7,e:.8,x:.70};const ENV={};/* 현재 하늘 설정 */
 function setSky(o,rebuild=true){Object.assign(ENV,o);SKY.uTop.value.set(o.top);SKY.uHor.value.set(o.hor);SKY.uGlow.value.set(o.glow).multiplyScalar(o.glowK??1);SKY.uCl.value.set(o.cloud);SKY.uCov.value=o.cov??.5;{const k=o.img;SKY.uIm.value.x=k?1:0;if(k){SKY.uImg.value=SKT.get(k);const az=Math.atan2(o.sun[0],-o.sun[2])/TAU;SKY.uIm.value.set(1,o.ik??1,o.is??1,SKI[k][0]-az+(o.ir||0));SKY.uImT.value.set(o.it||'#ffffff');SKY.uImB.value.set(o.ib||o.it||'#ffffff')}}SKY.uStar.value=o.star||0;SKY.uDisc.value=o.disc??1;
   U.uSun.value.set(...o.sun).normalize();sun.color.set(o.sunC);sun.intensity=o.sunI;hemi.color.set(o.amb);hemi.groundColor.set(o.gnd);{/* 밤, 흐린 날, 해 난 날의 짜임새가 다르다 */const n=o.img&&(o.ik??1)<.5,d=!n&&o.disc===0&&o.sunI<1.6;ENV.lk=n?[.95,o.snow?1.35:2.5,1.3,o.snow?.80:1.22]:d?[.52,1.9,1.25,.80]:[LK.a,LK.s*(o.snow?.75:1),LK.e,LK.x];hemi.intensity=o.ambI*ENV.lk[0];sun.intensity*=ENV.lk[1]}
   scene.fog.color.set(o.fog);scene.fog.density=o.fogD;U.uSunFog.value.set(o.fogSun??o.fog);U.uFogH.value.set(o.fogY??0,o.fogK??.02);
   POST.u.uExp.value=(o.exp??1)*1.75*ENV.lk[3];POST.u.uTint.value.set(...(o.tint||[1,1,1]));POST.u.uSat.value=o.sat??1;POST.u.uCon.value=o.con??1;POST.u.uLift.value.set(...(o.lift||[0,0,0]));POST.u.uBloom.value=o.bloom??.5;U.uWet.value=o.wet||0;U.uSnow.value=o.snow||0;U.uWind.value=o.wind??.6;
-  vmHemi.color.copy(hemi.color);vmHemi.groundColor.copy(hemi.groundColor);
+  vmHemi.color.copy(hemi.color);vmFill.color.copy(hemi.color).lerp(_cw_,.35);vmHemi.groundColor.copy(hemi.groundColor);
   if(rebuild){const s=new THREE.Scene();const sk=new THREE.Mesh(sky.geometry,skyMat);s.add(sk);envGround.material.color.set(o.gnd).multiplyScalar(.8);s.add(envGround);if(envRT)envRT.dispose();envRT=pmrem.fromScene(s,0,.1,1000);scene.environment=envRT.texture;vmScene.environment=envRT.texture;s.remove(envGround)}
   for(const k in MAT)if(MAT[k].envMapIntensity!==undefined)MAT[k].envMapIntensity=(o.envI??.5)*ENV.lk[2];MAT.water.envMapIntensity=MAT.sea.envMapIntensity=o.waterI??1}
 
