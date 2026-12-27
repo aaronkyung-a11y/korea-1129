@@ -85,7 +85,7 @@ if __name__=='__main__':
     scalp=np.maximum(ss(.088,.125,y),ss(.03,-.03,z)*ss(-.02,.03,y))
     neckm=ss(-.05,-.095,y)
     out={}
-    ANG=lambda n:[] if n in('kr_g','kr_o') else [('mouth/mouth-angles-up',.55)]+E('corner1-up',.12)
+    ANG=lambda n:([] if n in('kr_g','kr_o') else [('mouth/mouth-angles-up',.40)]+E('corner1-up',.12))+([('mouth/mouth-upperlip-volume-decr',.45),('mouth/mouth-lowerlip-volume-decr',.35)] if n[:2]=='kr' and n not in('kr_w','kr_k','kr_b') else [])
     for nme,mods in HEADS:
         v=human(mods+ANG(nme));jh=joint(v,'head____head');hs=S*(1.0 if nme!='kr_k' else 1.12)
         if nme in('kr_w','kr_x','kr_p'):hs*=1.03

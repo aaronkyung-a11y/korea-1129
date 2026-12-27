@@ -21,7 +21,7 @@ scene.fog=new THREE.FogExp2(0x888888,.01);
   /* 거친 것은 해를 마주 볼 때 허옇게 번들거리지 않는다. 셈도 던다 */rp('lights_physical_pars_fragment','reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );','if(material.roughness<.93)reflectedLight.directSpecular+=irradiance*BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,material)*smoothstep(.93,.55,material.roughness);');
   /* 그림자: 보통 화질까지는 네 점만 읽어 부드럽게 잇는다 */rp('shadowmap_pars_fragment','#ifdef USE_SHADOWMAP','#ifdef USE_SHADOWMAP\nuniform float uSQ;');
   rp('shadowmap_pars_fragment',/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)([\s\S]*?)#elif defined\( SHADOWMAP_TYPE_VSM \)/,'#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\nif(uSQ<.5){vec2 q=shadowCoord.xy*shadowMapSize-.5,w=fract(q),o=(floor(q)+.5)/shadowMapSize,e=1./shadowMapSize;w=w*w*(3.-2.*w);shadow=mix(mix(texture2DCompare(shadowMap,o,shadowCoord.z),texture2DCompare(shadowMap,o+vec2(e.x,0.),shadowCoord.z),w.x),mix(texture2DCompare(shadowMap,o+vec2(0.,e.y),shadowCoord.z),texture2DCompare(shadowMap,o+e,shadowCoord.z),w.x),w.y);}else{$1}\n#elif defined( SHADOWMAP_TYPE_VSM )')}
-const U={uScN:{value:null},uGC:{value:null},uGN:{value:null},uPat:{value:new V3(0,0,-9)},uSQ:{value:0},uSun:{value:new V3(0,1,0)},uSunFog:{value:new Col(1,1,1)},uFogH:{value:new THREE.Vector2(0,.03)},uCamW:{value:cam.matrixWorld},uTime:{value:0},uWet:{value:0},uSnow:{value:0},uWind:{value:.5},uNoise:{value:null},uNorm:{value:null},uBoat:{value:new THREE.Vector2(0,-999)},uShore:{value:20},uPC:{value:null},uPN:{value:null},uGL:{value:new THREE.Vector4(0,1,4,5)},uFill:{value:new Col(0,0,0)}};
+const U={uAmb:{value:.5},uDst:{value:new THREE.Vector4(.3,.25,.18,1)},uScN:{value:null},uGC:{value:null},uGN:{value:null},uPat:{value:new V3(0,0,-9)},uSQ:{value:0},uSun:{value:new V3(0,1,0)},uSunFog:{value:new Col(1,1,1)},uFogH:{value:new THREE.Vector2(0,.03)},uCamW:{value:cam.matrixWorld},uTime:{value:0},uWet:{value:0},uSnow:{value:0},uWind:{value:.5},uNoise:{value:null},uNorm:{value:null},uBoat:{value:new THREE.Vector2(0,-999)},uShore:{value:20},uPC:{value:null},uPN:{value:null},uGL:{value:new THREE.Vector4(0,1,4,5)},uFill:{value:new Col(0,0,0)}};
 const LY={soil:0,grass:1,sand:2,snow:3,rock:4,rubble:5,asphalt:6,cobble:7,sack:8,plaster:9,conc:10,brick:11,plank:12,bark:13,giwa:14,straw:15,paint:16,leaf:17,iron:18,brick2:19};
 
 /* ───────── 무늬 ───────── */
@@ -60,7 +60,7 @@ const FOGF=`#ifdef USE_FOG
 /* 연기·폭발·불길·흙기둥은 미리 셈한 유체 그림책(fx.webp)에서 꺼내 해의 방향대로 빛을 입힌다 */
 T.fb=AX.tex('fx.webp',{clamp:true,small:1,an:2,fill:'rgba(0,0,0,0)'});
 const FLAME=`vec3 flm(float e){return vec3(2.6*e,1.25*e*e+.16*e,.55*e*e*e)*e;}vec4 fcell(sampler2D t,vec2 o,vec2 n,vec2 z,vec2 u,float f){f=mod(f,n.x*n.y);float r=floor(f/n.x),c=f-r*n.x;return texture2D(t,vec2(o.x+(floor(c+.01)+u.x)*z.x,o.y+(r+1.-u.y)*z.y));}`;
-const GLSL=FLAME+`float fcap=1.;precision highp sampler2DArray;uniform sampler2DArray uPC;uniform sampler2DArray uPN;uniform sampler2DArray uGC;uniform sampler2DArray uGN;uniform sampler2D uScN;uniform sampler2D uWv;uniform vec4 uGL;
+const GLSL=FLAME+`float fcap=1.;precision highp sampler2DArray;uniform sampler2DArray uPC;uniform sampler2DArray uPN;uniform sampler2DArray uGC;uniform sampler2DArray uGN;uniform sampler2D uScN;uniform sampler2D uWv;uniform float uAmb;uniform vec4 uDst;uniform vec4 uGL;
 #ifndef USE_SHADOWMAP
 uniform float uSQ;
 #endif
@@ -172,9 +172,9 @@ const KIND={
       vec3(.17,.135,.10)*(.7+.5*hs)
     #endif
       :gs?vec3(.020,.024,.024):rm;wR=gs&&mu>0.?.07:.9;}}`,rough:`roughnessFactor=wR;`,norm:`totalEmissiveRadiance+=emw;`},
-  body:{map:`vec3 bnT=texture2D(normalMap,vNormalMapUv).xyz;vec2 bu=vMapUv;skG=(bu.x<.5||(bu.x>.75&&bu.x<.875&&bu.y>.5&&bu.y<.625))?1.:0.;float stl=(bu.x>.9375&&bu.y>.625&&bu.y<.75)?1.:0.;diffuseColor.rgb*=1.-.20*uWet*(1.-skG*.6);float vD_=length(vViewPosition);bool cl_=bu.x>.5&&!(bu.x>.75&&bu.y>.5)&&vD_<7.;vec3 wv=vec3(.5);if(cl_){wv=mix(texture2D(uWv,bu*vec2(133.,66.5)).xyz,wv,smoothstep(2.5,7.,vD_));diffuseColor.rgb*=.80+wv.z*.40;}`,
+  body:{map:`vec3 bnT=texture2D(normalMap,vNormalMapUv).xyz;vec2 bu=vMapUv;skG=(bu.x<.5||(bu.x>.75&&bu.x<.875&&bu.y>.5&&bu.y<.625))?1.:0.;float stl=(bu.x>.9375&&bu.y>.625&&bu.y<.75)?1.:0.;diffuseColor.rgb*=1.-.20*uWet*(1.-skG*.6);{/* 발에서 무릎으로 오르는 흙먼지와 무릎·팔꿈치의 때 */float h=vOP.y,gn_=texture2D(uNoise,vOP.xy*2.3+vOP.z*1.7).r,g=smoothstep(.58,.0,h+(gn_-.5)*.40)*.27+smoothstep(.06,.0,abs(h-.50)+(gn_-.5)*.05)*step(0.,vOP.z)*.22;g*=(1.-skG)*step(vOP.y,.95)*uDst.w;float lm=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,uDst.rgb*(.55+.6*gn_),g);}float vD_=length(vViewPosition);bool cl_=bu.x>.5&&!(bu.x>.75&&bu.y>.5)&&vD_<7.;vec3 wv=vec3(.5);if(cl_){wv=mix(texture2D(uWv,bu*vec2(133.,66.5)).xyz,wv,smoothstep(2.5,7.,vD_));diffuseColor.rgb*=.80+wv.z*.40;}`,
     rough:`roughnessFactor=clamp(bnT.b-.16*uWet*(1.-skG*.4),stl>.5||bu.x<.5?.06:.42,1.);`,
-    norm:`{vec3 mN=normalize(vec3((bnT.xy*2.-1.)*normalScale+(cl_?(wv.xy*2.-1.)*.55:vec2(0.)),1.));normal=normalize(tbn*mN);}metalnessFactor=stl*.7;totalEmissiveRadiance+=diffuseColor.rgb*uFill*(.25+.75*max(dot(normal,normalize(vViewPosition)),0.));
+    norm:`{vec3 mN=normalize(vec3((bnT.xy*2.-1.)*normalScale+(cl_?(wv.xy*2.-1.)*.55:vec2(0.)),1.));normal=normalize(tbn*mN);}metalnessFactor=stl*.7;if(bu.x<.5){vec2 eL=vec2(fract(bu.x*8.),fract(bu.y*4.));if(eL.x>.868&&eL.y>.868&&eL.x<.985){/* 눈의 젖은 빛 */vec3 rf=reflect(-normalize(vViewPosition),normal),hl=normalize((viewMatrix*vec4(uSun.x*.45+.12,.86,uSun.z*.45,0.)).xyz);totalEmissiveRadiance+=vec3(uAmb)*(smoothstep(.945,.985,dot(rf,hl))*.75+.05*smoothstep(.2,.9,dot(rf,hl)));}}totalEmissiveRadiance+=diffuseColor.rgb*uFill*(.25+.75*max(dot(normal,normalize(vViewPosition)),0.));
     #ifndef FLATB
     {float up=(inverse(viewMatrix)*vec4(normalize(vNormal),0.)).y;/* 눈은 어깨와 모자 위에만 쌓이고, 움직여도 옷 위에서 흐르지 않는다 */float s=smoothstep(.45,.9,normalize(vON).y)*smoothstep(-.2,.5,up)*uSnow*.5*(1.-skG)*smoothstep(.35,.6,texture2D(uNoise,vOP.xz*1.7+vOP.y).b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88),s);}
     #endif`,sss:1}
@@ -319,7 +319,7 @@ function render(){renderer.info.reset();
 const sunDir=new V3(0,1,0);
 /* 그림자 지도를 그릴 때만 가벼운 겉껍질로 바꿔 끼운다. 그림자 모양은 거의 같고 면은 훨씬 적다 */
 {const R_=renderer.shadowMap.render;renderer.shadowMap.render=function(l,s,c){if(s!==scene||!this.autoUpdate&&!this.needsUpdate)return R_.call(this,l,s,c);const b=[];const sw=(m,g)=>{if(g&&m.geometry!==g){b.push(m,m.geometry);m.geometry=g}};
-  for(const c of W.ch)if(c.m.visible)sw(c.m,c.m.userData.lo);for(const t in VATS)for(const m of VATS[t].m)if(m.visible&&m.castShadow)sw(m,m.sg);for(const m of men){const r=m.rig;if(!r.mesh.geometry||!r.mesh.castShadow)continue;const L=r.L<1?2:Math.min(3,r.L+1);if(L>r.L){sw(r.mesh,bodyG(r.type,L));sw(r.hm,headGeo(r.face,L))}}
+  for(const c of W.ch)if(c.m.visible)sw(c.m,c.m.userData.lo);for(const t in VATS)for(const m of VATS[t].m)if(m.visible&&m.castShadow)sw(m,m.sg);for(const m of men){const r=m.rig;if(!r.mesh.geometry||!r.mesh.castShadow)continue;const L=r.L<1?2:Math.min(3,r.L+1);if(L>r.L){sw(r.mesh,bodyG(r.type,L));sw(r.hm,headGeo(r.face,L,TYPES[r.type].hat))}}
   R_.call(this,l,s,c);for(let i=0;i<b.length;i+=2)b[i].geometry=b[i+1]}}
 
 /* ───────── 입자 ───────── */

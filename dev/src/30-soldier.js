@@ -8,8 +8,8 @@ const TYPES={
   hakdo:{faces:FACE.boy,jacket:C('#5f5c3d'),pants:C('#57543a'),hat:'band',gun:'garand',pouch:[-40,40],boot:C('#3a322a')},
   mar:{net:1,jacket:C('#7a7a58'),pants:C('#72724f'),hat:'m1',hatC:C('#5b5740'),gun:'garand',pouch:[-60,-32,32,60],canteen:C('#4e5236'),pack:C('#6a6446'),straps:1,legging:C('#8a8060')},
   marT:{net:1,jacket:C('#7a7a58'),pants:C('#72724f'),hat:'m1',hatC:C('#5b5740'),gun:'thomp',pouch:[-60,-32,32,60],canteen:C('#4e5236'),straps:1,legging:C('#8a8060')},
-  usw:{us:1,jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'hood',gun:'garand',pad:1.16,long:1,pouch:[-50,50],pack:C('#5c593d'),glove:C('#4e452f')},
-  polw:{us:0,cl:'field',jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'m1',gun:'carbine',pad:1.14,long:1,pouch:[-50,50],glove:C('#4e452f')},
+  usw:{us:1,scarf:C('#6f6a50'),jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'hood',gun:'garand',pad:1.16,long:1,pouch:[-50,50],pack:C('#5c593d'),glove:C('#4e452f')},
+  polw:{us:0,cl:'field',scarf:C('#8b8674'),jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'m1',gun:'carbine',pad:1.14,long:1,pouch:[-50,50],glove:C('#4e452f')},
   porter:{cl:'hanbok',va:'p',faces:FACE.nco,jacket:C('#cfc9ba'),pants:C('#c6c0b0'),hat:'band',gun:'none',a_frame:1,boot:C('#8d8778'),web:C('#b7b09c')},
   civw:{cl:'hanbok',va:'f',faces:FACE.w,sc:.94,jacket:C('#d6d0c2'),pants:C('#3d4358'),hat:'bun',gun:'none',skirt:C('#434a63'),boot:C('#8d8778'),web:C('#c9c2b2')},
   civb:{faces:FACE.civ,jacket:C('#6f7480'),pants:C('#4a4a50'),hat:'none',gun:'none',boot:C('#3a322a'),web:C('#3a322a')},
@@ -29,13 +29,14 @@ const TYPES={
   pvas:{va:'m',jacket:C('#7b7145'),pants:C('#73663e'),hat:'cap',gun:'ppsh',pad:1.08,boot:C('#3b352b'),roll:C('#9a8c62'),rollR:.03,web:C('#5c4a34')},
   pvam:{va:'m',jacket:MQ,pants:C('#7b6a3f'),hat:'cap',gun:'dp',pad:1.08,boot:C('#3b352b'),web:C('#5c4a34')},
 };
-for(const k in TYPES){const o=TYPES[k];o.faces=o.faces||FACE[o.us?'us':'kr']}
+for(const k in TYPES){const o=TYPES[k];o.k=k;o.faces=o.faces||FACE[o.us?'us':'kr']}
 const bodyMat=mat('body',{map:T.body,normalMap:T.bodyN,roughness:1,alphaTest:.4});bodyMat.normalScale.set(1,-1);
 const skinCache={},bodyG=(t,L,f)=>{const d=f===10,k=t+(d?'d':'')+L;return skinCache[k]||(skinCache[k]=bodyGeo(d?{...TYPES[t],skinK:[.34,.24,.21]}:TYPES[t],L).done())};
 /* 군중용: 머리까지 한 덩어리. 얼굴 그림은 0번 칸에 두고 사람마다 칸을 옮긴다 */
-const crowdGeo=(t,L)=>{const S=bodyGeo(TYPES[t],L);headPart(S,TYPES[t].faces[0],0);return S.done()};
+const crowdGeo=(t,L)=>{const S=bodyGeo(TYPES[t],L);headPart(S,TYPES[t].faces[0],0,TYPES[t].hat);return S.done()};
 /* 총 자세: 가슴 기준 [x,y,z, 피치,요,롤] */
-const GP={aim:[-.115,.185,.2,0,0,0],low:[0,-.01,.272,.66,1.0,.10],run:[-.03,.0,.21,-.55,1.05,.25],crouch:[-.055,-.008,.214,.08,.575,.076],up:[-.1,.05,.18,-.9,.3,0],thrust:[-.1,.09,.5,.02,0,0]};
+const GP={aim:[-.115,.185,.2,0,0,0],low:[0,-.01,.272,.66,1.0,.10],run:[-.03,.0,.21,-.55,1.05,.25],crouch:[-.055,-.008,.214,.08,.575,.076],up:[-.135,.0,.215,-1.08,-.16,.12],thrust:[-.1,.09,.5,.02,0,0]};
+const GPL=[GP.low,[.03,.03,.215,-.70,.95,.18],[.02,-.13,.27,.22,1.12,.06]];
 const DOWN=new V3(0,-1,0),_a=new V3(),_b=new V3(),_c=new V3(),_d=new V3(),_q1=new Q4(),_q2=new Q4(),_q3=new Q4(),_m=new M4();
 function ik2(up,lo,T,pole,L1,L2){/* up의 부모 공간에서 목표 T까지 두 마디를 편다 */_a.copy(T).sub(up.position);let d=_a.length();d=clamp(d,.06,(L1+L2)*.998);_a.normalize();const ca=clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1),sa=Math.sqrt(1-ca*ca);
   _b.copy(pole).addScaledVector(_a,-pole.dot(_a)).normalize();_c.copy(_a).multiplyScalar(ca*L1).addScaledVector(_b,sa*L1);_d.copy(_a).multiplyScalar(d).sub(_c).normalize();_c.normalize();
@@ -46,33 +47,39 @@ function ik2(up,lo,T,pole,L1,L2){/* up의 부모 공간에서 목표 T까지 두
 const gripQ=(f,t,L)=>{const F=new V3(...f).normalize(),T_=new V3(...t).addScaledVector(F,-new V3(...t).dot(F)).normalize(),y=F.clone().negate(),x=new V3().crossVectors(y,T_);return new Q4().setFromRotationMatrix(new M4().makeBasis(x,y,T_))};
 const GRIP_R=gripQ([.16,-.42,.9],[.1,.9,.42]),GRIP_L=gripQ([-.62,.10,.78],[.76,.2,.6]);
 function hold(up,lo,ha,gun,q){_q1.copy(up.quaternion).multiply(lo.quaternion).invert();ha.quaternion.copy(_q1.multiply(gun.quaternion).multiply(q))}
+const _mo=new Float32Array(MC),_qI=new Q4(),_qH=new Q4(),_qC=new Q4(),_qG=new Q4();
 const _e1=new V3(),_e2=new V3(),_e3=new V3(),_t1=new V3(),_t2=new V3(),_po=new V3(),_g1=new V3();
 const _fq=new Q4(),_fp=new Q4(),_fr=new Q4(),_fs=new Q4(),_f1=new V3(),_f2=new V3(),_f3=new V3(),_f4=new V3(),LIMB=[[5,6,7,.07,.05],[8,9,10,.07,.05],[11,12,13,.085,.07],[14,15,16,.085,.07]];
 const _hQ=new Float32Array(4),_dL=new Float32Array(BONES.length*7),_dM=new Float32Array(BONES.length*12),DGR=[[0,.13],[2,.14],[4,.1],[6,.06],[7,.04],[9,.06],[10,.04],[12,.075],[13,.075],[15,.075],[16,.075]];
 class Rig{constructor(type,face){this.type=type;const o=TYPES[type];this.face=face??pick(o.faces);this.L=-1;this.b=BONES.map(b=>{const o=new THREE.Bone();o.position.set(b[2],b[3],b[4]);return o});BONES.forEach((b,i)=>{if(b[1]>=0)this.b[b[1]].add(this.b[i])});this.B={};BONES.forEach((b,i)=>this.B[b[0]]=this.b[i]);
-    this.mesh=new THREE.SkinnedMesh(bodyG(type,1,this.face),bodyMat);this.hm=new THREE.SkinnedMesh(headGeo(this.face,1),bodyMat);this.mesh.add(this.b[0]);const sk=new THREE.Skeleton(this.b);for(const m of[this.mesh,this.hm]){m.bind(sk);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=true;m.boundingSphere=new THREE.Sphere(new V3(0,.95,0),1.9)}this.bl=R(1,5);this.lidT=0;this.talk=0;this.mo=0;this.mood=R(-1,1);
-    this.root=new THREE.Group();this.tilt=new THREE.Group();this.root.add(this.tilt);this.tilt.add(this.mesh,this.hm);if(o.sc)this.root.scale.setScalar(o.sc);this.ph=Math.random();this.cr=0;this.aim=0;this.run=0;this.fl=0;this.rec=0;this.sp=0;this.gp=[...GP.low];this.br=Math.random()*9;this.long=TYPES[type].gun==='mosin'||TYPES[type].gun==='bar'||TYPES[type].gun==='dp'?.33:.3;this.th=-1;this.th2=0;this.rel=-1;this.reach=0;this.hy=0;this.hands=TYPES[type].gun!=='none';this.dx=0;this.dz=1;this.dk=0}
+    this.mesh=new THREE.SkinnedMesh(bodyG(type,1,this.face),bodyMat);this.hm=new THREE.SkinnedMesh(headGeo(this.face,1,o.hat),bodyMat);this.mesh.add(this.b[0]);const sk=new THREE.Skeleton(this.b);for(const m of[this.mesh,this.hm]){m.bind(sk);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=true;m.boundingSphere=new THREE.Sphere(new V3(0,.95,0),1.9)}this.bl=R(1,5);this.lidT=0;this.talk=0;this.mo=0;this.mood=R(-1,1);
+    this.root=new THREE.Group();this.tilt=new THREE.Group();this.root.add(this.tilt);this.tilt.add(this.mesh,this.hm);{/* 저마다 다른 키와 몸집 */const c=o.sc||1,w=R(.94,1.02),h=R(.975,1.02);this.root.scale.set(c*w,c*h,c*w);this.zs=c*w}this.ph=Math.random();this.cr=0;this.aim=0;this.run=0;this.fl=0;this.rec=0;this.sp=0;this.gp=[...GP.low];this.br=Math.random()*9;this.long=TYPES[type].gun==='mosin'||TYPES[type].gun==='bar'||TYPES[type].gun==='dp'?.33:.3;this.th=-1;this.th2=0;this.rel=-1;this.reach=0;this.hy=0;this.hands=TYPES[type].gun!=='none';this.dx=0;this.dz=1;this.dk=0;/* 서 있는 몸짓과 총을 든 모양은 저마다 다르다 */this.iv=Math.random()*4|0;this.ib=Math.random();this.gk=Math.random()*3|0}
   /* 거리에 따라 몸을 갈아 끼운다 */
-  lod(d){const k=OPT.q===0?1.6:OPT.q===1?1.15:.8,L=d*k*(this.L===0?.85:1)<5?0:d*k<15?1:2;if(L!==this.L){this.L=L;this.mesh.geometry=bodyG(this.type,L,this.face);this.hm.geometry=headGeo(this.face,L)}}
+  lod(d){const k=OPT.q===0?1.6:OPT.q===1?1.15:.8,L=d*k*(this.L===0?.85:1)<5?0:d*k<15?1:2;if(L!==this.L){this.L=L;this.mesh.geometry=bodyG(this.type,L,this.face);this.hm.geometry=headGeo(this.face,L,TYPES[this.type].hat)}}
   /* 눈 깜빡임, 말할 때의 입, 눈썹 */
   mien(s,dt){const B=this.B;if((this.bl-=dt)<0){this.bl=R(1.6,5.5);this.lidT=.16}this.lidT=Math.max(0,this.lidT-dt);const bk=this.lidT>0?Math.sin(PI*this.lidT/.16):0,aim=this.aim,hurt=this.fl;B.lid.rotation.x=Math.max(bk*.52,hurt*.3,aim*.08,-.02+.015*this.mood);
-    if(this.talk>0){this.talk-=dt;this.mt=(this.mt||0)-dt;if(this.mt<0){this.mt=R(.06,.13);this.mg=Math.random()<.22?.015:R(.05,.2)}}else this.mg=Math.max(this.run*.07,hurt*.2,s.yell||0);this.mo=damp(this.mo,this.mg||0,18,dt);B.jaw.rotation.x=this.mo;const br=(this.talk>0?.0025*Math.sin(this.br*3.1):0)-.003*Math.max(aim,hurt,this.run*.5)+.0012*this.mood;B.brow.position.y=.06+br}
-  /* s: {vx,vz(몸 기준 속도), crouch, aim, pitch, look(머리 요), dead} */
-  pose(s,dt){const B=this.B,sp=hyp(s.vx,s.vz);this.sp=damp(this.sp,sp,10,dt);const v=this.sp,run=this.run=damp(this.run,smooth(2.4,4.2,sp),8,dt),cr=this.cr=damp(this.cr,s.crouch||0,9,dt),aim=this.aim=damp(this.aim,s.aim||0,11,dt);this.br+=dt;this.fl=Math.max(0,this.fl-dt*3.2);this.rec=Math.max(0,this.rec-dt*9);
+    if(this.talk>0){this.talk-=dt;this.mt=(this.mt||0)-dt;if(this.mt<0){this.mt=R(.06,.13);this.mg=Math.random()<.25?.012:R(.03,.115)}}else this.mg=Math.max(this.run*.07,hurt*.2,s.yell||0);this.mo=damp(this.mo,this.mg||0,18,dt);B.jaw.rotation.x=this.mo;const br=(this.talk>0?.0025*Math.sin(this.br*3.1):0)-.003*Math.max(aim,hurt,this.run*.5)+.0012*this.mood;B.brow.position.y=.06+br}
+  /* s: {vx,vz(몸 기준 속도), crouch, aim, pitch, look(머리 요), dead}. 걸음과 몸짓은 실제 사람의 움직임(MO)에서 온다 */
+  pose(s,dt){const B=this.B,O=_mo,un=!this.hands,sp=hyp(s.vx,s.vz);this.sp=damp(this.sp,sp,10,dt);const v=this.sp,run=this.run=damp(this.run,smooth(2.4,4.2,sp),8,dt),cr=this.cr=damp(this.cr,s.crouch||0,9,dt),aim=this.aim=damp(this.aim,s.aim||0,11,dt);this.br+=dt;this.fl=Math.max(0,this.fl-dt*3.2);this.rec=Math.max(0,this.rec-dt*9);
     if(sp>.15){this.dx=damp(this.dx,s.vx/sp,10,dt);this.dz=damp(this.dz,s.vz/sp,10,dt)}
-    const mv=smooth(.1,.9,v),cyc=v/(.8+.36*v);this.ph=(this.ph+cyc*dt)%1;const duty=lerp(.64,.38,run),S_=v/Math.max(cyc,.2)*duty;
-    const bob=mv*(run?.035+run*.03:.022)*Math.cos(this.ph*TAU*2+.6),lean=run*.2+cr*.32*(1-aim*.4)+mv*.04*this.dz;
-    const hy=.95-cr*.4-run*.045-mv*.02+bob-this.fl*.05+(1-mv)*Math.sin(this.br*1.6)*.003;B.hips.position.set(0,hy,-cr*.06);B.hips.rotation.set(lean*.35,Math.sin(this.ph*TAU)*.1*mv*(1+run),Math.sin(this.ph*TAU)*.03*mv,'YXZ');
-    const tw=-Math.sin(this.ph*TAU)*.13*mv*(1+run*.6);B.spine.rotation.set(lean*.35+cr*.06,tw*.5-aim*.12,0,'YXZ');B.chest.rotation.set(lean*.3-(s.pitch||0)*.75*aim-this.fl*.35+Math.sin(this.br*1.6)*.012,tw*.6-aim*.28+this.fl*.25*(this.ph>.5?1:-1),0,'YXZ');
+    const mv=smooth(.1,.9,v),iw=1-mv,gt=gait(v/(this.zs||1),cr);this.ph=(this.ph+v/gt.S/(this.zs||1)*dt)%1;O.fill(0);
+    if(mv>0){if(gt.w>.001)moAdd(O,MO.walk,this.ph,mv*gt.w);if(gt.j>.001)moAdd(O,MO.jog,this.ph,mv*gt.j);if(gt.r>.001)moAdd(O,MO.run,this.ph,mv*gt.r)}
+    if(iw>0){const c=MO[IDL[this.iv]],p=this.ip??this.ib+this.br/c.T*.85,w=iw*(1-aim),q=this.iv>1?.22:1;if(aim<.999){moAdd(O,c,p,w*q);if(q<1)moAdd(O,MO[IDL[3-this.iv]],p,w*(1-q))}if(aim>.001)moAdd(O,MO.s1,p,iw*aim)}
+    const kn=smooth(.5,.92,cr)*iw,am=lerp(1,gt.a,mv),dX=this.dx*mv,dZ=lerp(1,this.dz,mv),lean=cr*mv*.42*(1-aim*.35)+kn*(.06+.20*(1-aim))+mv*.03*this.dz,br=Math.sin(this.br*1.6);
+    /* 골반 */const HP=B.hips.position,hy=O[1]-cr*mv*.31-this.fl*.05;HP.set(lerp(O[0],0,kn),lerp(hy,.525,kn),lerp(O[2]*dZ,-.05,kn)-cr*mv*.05);
+    _qH.fromArray(O,3).normalize();if(kn>0)_qH.slerp(_qI,kn*.85);_qH.premultiply(_q1.setFromEuler(_e.set(lean*.45,0,0)));B.hips.quaternion.copy(_qH);
+    /* 가슴: 총을 든 사람은 비틀림이 준다 */_qC.fromArray(O,7).normalize().slerp(_qI,un?kn*.6:clamp(.28+aim*.42+kn*.5));_qC.premultiply(_q1.setFromEuler(_e.set(lean-(s.pitch||0)*.75*aim-this.fl*.35+br*.012,-aim*.40+this.fl*.25*(this.ph>.5?1:-1),0,'YXZ')));
+    _q2.copy(_qH).invert().multiply(_qC);B.spine.quaternion.identity().slerp(_q2,.5);B.chest.quaternion.copy(_q1.copy(B.spine.quaternion).invert().multiply(_q2));
     /* 다리 */
-    const hq=_q3.copy(B.hips.quaternion).invert();
-    for(const[L,sx,off]of[['L',1,0],['R',-1,.5]]){let p=(this.ph+off)%1,z,y=0,ft=0;if(p<duty){z=S_*(.5-p/duty);ft=p/duty>.75?(p/duty-.75)*2.2*mv:0;y=ft*.06}else{const q=(p-duty)/(1-duty);z=S_*(-.5+smooth(0,1,q));y=(.07+.3*run)*Math.sin(PI*Math.pow(q,.8));ft=(1-q)*(.6+run*.7)-q*.25}
-      z*=mv;y*=mv;ft*=mv;const kx=sx*(.1+cr*.05),kz=cr*(L==='L'?.2:-.2)*(1-mv*.5)+aim*(1-mv)*(L==='L'?.1:-.1);
-      _t1.set(kx+this.dx*z,.085+y+(s.fy?.[L]||0),kz+this.dz*z).sub(B.hips.position).applyQuaternion(hq);_po.set(sx*.12,.1,1).applyQuaternion(hq);ik2(B['th'+L],B['sh'+L],_t1,_po,.42,.41);
-      _q1.copy(B.hips.quaternion).multiply(B['th'+L].quaternion).multiply(B['sh'+L].quaternion).invert();B['ft'+L].quaternion.copy(_q1.multiply(_q2.setFromEuler(_e.set(ft,sx*.16,0,'YXZ'))))}
+    const hq=_q3.copy(_qH).invert();
+    for(let i=0;i<2;i++){const L=i?'R':'L',sx=i?-1:1,f=15+i*3,k=25+i*3,z=O[f+2]*am+(am-1)*O[43+i];let X=O[f]*(1-.25*Math.abs(dX))*(1-.22*iw*(1-aim))+sx*cr*mv*.035+dX*z,Y=.085+(O[f+1]-.085)*lerp(1,.45+.55*am,mv),Z=dZ*z+aim*iw*sx*.13,pt=O[21+i*2],yw=O[22+i*2],px=O[k],py=O[k+1],pz=O[k+2];
+      if(kn>0){/* 앉으면 왼무릎을 세우고 오른무릎을 땅에 댄다 */X=lerp(X,i?-.12:.15,kn);Y=lerp(Y,i?.135:.085,kn);Z=lerp(Z,i?-.40:.27,kn);pt=lerp(pt,i?.95:0,kn);yw=lerp(yw,i?-.06:.18,kn);px=lerp(px,sx*.18,kn);py=lerp(py,i?-1.1:.35,kn);pz=lerp(pz,i?.55:1,kn)}
+      {/* 앉았다 걸음을 뗄 때 발과 무릎이 한 장면에 튀지 않게 빠르기를 묶는다 */const l=1/(hyp(px,py,pz)||1);px*=l;py*=l;pz*=l;const q=(this.fq||(this.fq=[null,null]))[i];if(q&&dt>1e-5&&dt<.06){const a=X-q[0],b=Y-q[1],c=Z-q[2],d=hyp(a,b,c),m=(3.2+2.6*v)*dt,k=1-Math.exp(-28*dt);if(d>m){const r=m/d;X=q[0]+a*r;Y=q[1]+b*r;Z=q[2]+c*r}px=lerp(q[3],px,k);py=lerp(q[4],py,k);pz=lerp(q[5],pz,k)}if(q){q[0]=X;q[1]=Y;q[2]=Z;q[3]=px;q[4]=py;q[5]=pz}else this.fq[i]=[X,Y,Z,px,py,pz]}
+      _t1.set(X,Y+(s.fy?.[L]||0),Z).sub(HP).applyQuaternion(hq);_po.set(px,py,pz).applyQuaternion(hq);ik2(B['th'+L],B['sh'+L],_t1,_po,.42,.41);
+      _q1.copy(_qH).multiply(B['th'+L].quaternion).multiply(B['sh'+L].quaternion).invert();B['ft'+L].quaternion.copy(_q1.multiply(_q2.setFromEuler(_e.set(pt,yw,0,'YXZ'))))}
     /* 총 자세 섞기 */
-    let P=aim>.5?GP.aim:run>.45?GP.run:cr>.5?GP.crouch:GP.low;if(this.th>=0)P=GP.low;if(this.st>0){this.st-=dt;P=this.st>.22?GP.crouch:GP.thrust}if(s.up)P=GP.up;
-    for(let i=0;i<6;i++)this.gp[i]=damp(this.gp[i],P[i],this.st>0?22:11,dt);const g=this.gp,sway=mv*(run?.03:.012);
+    let P=aim>.5?GP.aim:run>.45?GP.run:cr>.5?GP.crouch:mv>.5?GP.low:GPL[this.gk];if(this.th>=0)P=GP.low;if(this.st>0){this.st-=dt;P=this.st>.22?GP.crouch:GP.thrust}if(s.up)P=GP.up;
+    for(let i=0;i<6;i++)this.gp[i]=damp(this.gp[i],P[i],this.st>0?22:11,dt);const g=this.gp,sway=mv*.010;
     B.gun.position.set(g[0]+Math.sin(this.ph*TAU)*sway,g[1]+Math.cos(this.ph*TAU*2)*sway*.6-this.rec*.004,g[2]-this.rec*.05);
     B.gun.rotation.set(g[3]-this.rec*.07,g[4]+aim*.4,g[5],'YXZ');
     if(this.rel>=0){this.rel+=dt/1.9;const k=Math.sin(PI*clamp(this.rel));B.gun.rotation.x-=.5*k;B.gun.rotation.z+=.35*k;B.gun.position.y-=.07*k;if(this.rel>1)this.rel=-1}
@@ -80,12 +87,16 @@ class Rig{constructor(type,face){this.type=type;const o=TYPES[type];this.face=fa
     if(this.hands){B.gun.updateMatrix();_t1.set(-.034,-.028,-.135).applyMatrix4(B.gun.matrix);_po.set(-.75,-1,-.25);ik2(B.uaR,B.laR,_t1,_po,.275,.27);let thr=false;
       if(this.th>=0){/* 수류탄 던지기(왼손은 총, 오른손이 던진다) */thr=true;this.th+=dt/1.05;const k=this.th,a=smooth(0,.45,k),b=smooth(.5,.72,k);_t1.set(lerp(-.2,-.3,a),lerp(lerp(.05,.42,a),.2,b),lerp(lerp(.2,-.3,a),.5,b));_po.set(-1,-.2,-.3);ik2(B.uaR,B.laR,_t1,_po,.275,.27);B.chest.rotation.y+=-.5*a+1*b;if(k>1){this.th=-1;this.blend(grabPose(this),.3)}}
       if(thr)B.haR.rotation.set(-.3,0,.1);else hold(B.uaR,B.laR,B.haR,B.gun,GRIP_R);let lx=0,lz=this.long,ly=0;if(this.rel>=0){const k=Math.sin(PI*clamp(this.rel*1.2));lz=lerp(lz,.1,k);ly-=.03*k}_t1.set(.044+lx,-.074+ly,lz-.062).applyMatrix4(B.gun.matrix);_po.set(.7,-1,-.1);ik2(B.uaL,B.laL,_t1,_po,.275,.27);hold(B.uaL,B.laL,B.haL,B.gun,GRIP_L)}
-    else{const w=Math.sin(this.ph*TAU)*mv*(.4+run*.5);B.uaL.rotation.set(-w,0,.1);B.uaR.rotation.set(w,0,-.1);B.laL.rotation.set(-.25-run*1.1-(TYPES[this.type].a_frame?1:0),0,0);B.laR.rotation.set(-.25-run*1.1-(TYPES[this.type].a_frame?1:0),0,0);if(TYPES[this.type].a_frame)B.chest.rotation.x+=.22}
-    this.mien(s,dt);B.neck.rotation.set(-lean*.5+(s.pitch||0)*-.15,0,0);B.head.rotation.set(-lean*.35+aim*.1+(s.nod||0)+(this.talk>0?.035*Math.sin(this.br*4.3)+.02*Math.sin(this.br*7.1):.02*Math.sin(this.br*.47+this.mood*5)),clamp(this.lkS=damp(this.lkS||0,s.look||0,7,dt),-1.1,1.1)*(1-aim)+aim*.36+(1-aim)*(1-run)*(.10*Math.sin(this.br*.31+this.mood*9)+.05*Math.sin(this.br*.83+this.mood*4)),aim*-.14,'YXZ');this.mixin(dt)}
+    else for(let i=0;i<2;i++){const L=i?'R':'L',sx=i?-1:1,u=31+i*3,w=37+i*3,ua=B['ua'+L];if(TYPES[this.type].a_frame){/* 지게 끈을 쥔다 */_t2.set(sx*.30,-.92,.12);_t1.set(-sx*.42,.55,.70)}else{_t2.set(O[u],O[u+1],O[u+2]);_t1.set(O[w],O[w+1],O[w+2])}_t2.normalize();_t1.normalize();_po.copy(_t2);_t1.multiplyScalar(.27).addScaledVector(_t2,.275).add(ua.position);ik2(ua,B['la'+L],_t1,_po,.275,.27);if(!TYPES[this.type].a_frame){/* 손바닥이 허벅지를 보게 아래팔을 되돌린다 */const q=ua.quaternion,h=clamp(-1.6*Math.atan2(q.y*Math.sign(q.w||1),Math.abs(q.w)),-1.5,1.5)/2;_q1.set(0,Math.sin(h),0,Math.cos(h));B['la'+L].quaternion.multiply(_q1)}B['ha'+L].rotation.set(-.12,0,0)}
+    this.mien(s,dt);
+    /* 머리: 몸이 숙거나 비틀려도 눈은 앞을 본다 */_qG.fromArray(O,11).normalize().slerp(_qI,lerp(.45,.92,Math.max(aim,kn*.8)));_qG.premultiply(_q1.setFromEuler(_e.set(aim*(.10-(s.pitch||0)*.9)+(s.nod||0)+kn*.10*(1-aim)+(this.talk>0?.035*Math.sin(this.br*4.3)+.02*Math.sin(this.br*7.1):.02*Math.sin(this.br*.47+this.mood*5)),(clamp(this.lkS=damp(this.lkS||0,s.look||0,7,dt),-1.1,1.1)+(1-run)*(.10*Math.sin(this.br*.31+this.mood*9)+.05*Math.sin(this.br*.83+this.mood*4)))*(1-aim)-aim*.03,aim*-.14,'YXZ')));
+    _q2.copy(_qC).invert().multiply(_qG);B.neck.quaternion.identity().slerp(_q2,.45);B.head.quaternion.copy(_q1.copy(B.neck.quaternion).invert().multiply(_q2));this.mixin(dt)}
   /* 앞 자세 L에서 T초에 걸쳐 넘어온다. 얼굴 뼈는 섞지 않는다 */
-  blend(L,T){this.L_=L;this.bt=0;this.bT=T}
-  mixin(dt){this.mix_(dt);for(const[h,,c,k]of HALF){const b=this.b[h];const q=this.b[c].quaternion;_hQ[0]=q.x;_hQ[1]=q.y;_hQ[2]=q.z;_hQ[3]=q.w;halfQ(_hQ,0,_hL,BONES[h],k);b.quaternion.set(_hL[0],_hL[1],_hL[2],_hL[3]);b.position.set(_hL[4],_hL[5],_hL[6])}}
-  mix_(dt){const L=this.L_;if(!L)return;const x=this.bt+=dt/this.bT;if(x>=1){this.L_=null;return}const w=(1-x)*(1-x)*(1+x);for(let i=0;i<18;i++){const b=this.b[i];_q1.fromArray(L,i*7);b.quaternion.slerp(_q1,w);b.position.lerp(_t1.fromArray(L,i*7+4),w)}}
+  blend(L,T){this.L_=L;(this.pq||(this.pq=new Float32Array(72))).fill(0);this.bt=0;this.bT=T}
+  /* 위팔의 축 비틀림은 어깨 옷까지 끌고 간다. 팔꿈치 아래로 넘겨 어깨가 부풀지 않게 한다(손의 자리와 방향은 그대로) */
+  untwist(){for(const[a,b]of[[5,6],[8,9]]){const q=this.b[a].quaternion,r=Math.hypot(q.y,q.w);if(r<.05)continue;const t=2*Math.atan2(q.y*Math.sign(q.w||1),Math.abs(q.w)),k=t-clamp(t*.25,-.35,.35),h=k/2;_q1.set(0,Math.sin(h),0,Math.cos(h));this.b[b].quaternion.premultiply(_q1);_q1.y=-_q1.y;q.multiply(_q1)}}
+  mixin(dt){if(!window.NOTW)this.untwist();this.mix_(dt);for(const[h,,c,k]of HALF){const b=this.b[h];const q=this.b[c].quaternion;_hQ[0]=q.x;_hQ[1]=q.y;_hQ[2]=q.z;_hQ[3]=q.w;halfQ(_hQ,0,_hL,BONES[h],k);b.quaternion.set(_hL[0],_hL[1],_hL[2],_hL[3]);b.position.set(_hL[4],_hL[5],_hL[6])}}
+  mix_(dt){const L=this.L_;if(!L)return;const x=this.bt+=dt/this.bT;if(x>=1){this.L_=null;return}const w=(1-x)*(1-x)*(1+x);for(let i=0;i<18;i++){const b=this.b[i];/* 넘어가는 동안 도는 쪽을 바꾸지 않는다 */const q=b.quaternion,j=i*7,k=i*4,P_=this.pq,on=P_[k]||P_[k+1]||P_[k+2]||P_[k+3];let d=on?q.x*P_[k]+q.y*P_[k+1]+q.z*P_[k+2]+q.w*P_[k+3]:q.x*L[j]+q.y*L[j+1]+q.z*L[j+2]+q.w*L[j+3];const g=d<0?-1:1,x_=q.x*g,y_=q.y*g,z_=q.z*g,w_=q.w*g;P_[k]=x_;P_[k+1]=y_;P_[k+2]=z_;P_[k+3]=w_;d=clamp(x_*L[j]+y_*L[j+1]+z_*L[j+2]+w_*L[j+3],-1,1);const th=Math.acos(d),sn=Math.sin(th);if(sn>1e-3){const a=Math.sin((1-w)*th)/sn,c=Math.sin(w*th)/sn;q.set(x_*a+L[j]*c,y_*a+L[j+1]*c,z_*a+L[j+2]*c,w_*a+L[j+3]*c).normalize()}b.position.lerp(_t1.fromArray(L,i*7+4),w)}}
   die(kind,dir){this.blend(grabPose(this),.24);this.B.lid.rotation.x=Math.random()<.55?.5:R(.06,.2);this.B.jaw.rotation.x=R(.06,.22);this.dk=0;this.dKind=kind;this.dDir=dir;this.g0=[...this.gp]}
   /* 쓰러짐: 관절이 풀리면서 몸 전체가 넘어간다 */
   dead(t,dt){const B=this.B,k=this.dKind,f=clamp(t/(k===1?1:.72)),e=f<1?f*f*(2.1-1.1*f):1,bo=f>=1?Math.exp(-(t-.72)*7)*Math.sin((t-.72)*18)*.02:0,l=smooth(0,.5,t);
