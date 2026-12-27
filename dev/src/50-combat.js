@@ -1,5 +1,8 @@
 /* ───────── 병사 두뇌와 전투 ───────── */
-const DIFF=()=>[{dmg:.45,spr:1.6,re:1.5,bd:5},{dmg:.72,spr:1.15,re:1.05,bd:4},{dmg:1,spr:.92,re:.85,bd:4}][OPT.diff];
+/* 난이도 셋. dmg 받는 피해, spr 적의 빗나감, re 적의 뜸, bd 붕대, aim 한꺼번에 제대로 겨누는 적, ex 나를 노리는 무명 병사, mx·n 밀려오는 적의 동시 수와 총수, win 1초에 잃는 체력의 위끝, cap·reg·wait 저절로 차는 체력(위끝, 1초에, 맞고 나서 몇 초 뒤), nade 적 수류탄 사이 */
+const LV_=[{dmg:.32,spr:1.9,re:1.8,bd:6,aim:1,ex:1,mx:.65,n:.7,win:26,cap:100,reg:16,wait:2.8,nade:34},{dmg:.62,spr:1.3,re:1.2,bd:5,aim:2,ex:2,mx:.9,n:.92,win:48,cap:60,reg:9,wait:4,nade:18},{dmg:.82,spr:1.08,re:.98,bd:4,aim:3,ex:2,mx:1,n:1,win:80,cap:45,reg:6,wait:5,nade:11}];
+/* 같은 곳에서 거듭 쓰러지면 적이 조금씩 무뎌진다(고참은 그대로) */
+let DK='',DO=null;const DIFF=()=>{const e=OPT.diff<2?Math.min(5,Lv.miss||0):0,k=OPT.diff+'/'+e;if(k!==DK){DK=k;const d=LV_[OPT.diff];DO={...d,dmg:d.dmg*(1-.1*e),spr:d.spr*(1+.08*e),re:d.re*(1+.06*e),mx:d.mx*(1-.05*e)}}return DO};
 const AIW={mosin:{snd:'mosin',b:[1,1],cad:0,gap:[1.7,3],dmg:25,spr:.026,rg:120},ppsh:{snd:'ppsh',b:[4,8],cad:.078,gap:[1.1,2.1],dmg:8,spr:.05,rg:48},dp:{snd:'bar',b:[6,13],cad:.115,gap:[1,1.9],dmg:11,spr:.036,rg:110},thomp:{snd:'thomp',b:[3,6],cad:.095,gap:[1.1,2],dmg:9,spr:.046,rg:52},
   garand:{snd:'garand',b:[1,3],cad:.42,gap:[1,2.3],dmg:30,spr:.024,rg:120},bayo:{snd:'garand',b:[1,2],cad:.42,gap:[1,2.3],dmg:30,spr:.024,rg:120},carbine:{snd:'carbine',b:[1,4],cad:.26,gap:[1,2.1],dmg:20,spr:.028,rg:90},bar:{snd:'bar',b:[3,7],cad:.125,gap:[1.1,2.2],dmg:20,spr:.028,rg:110},none:null};
 const men=[],nades=[],shells=[],rockets=[],picks=[],tanks=[];let pathBud=0;
@@ -52,12 +55,12 @@ class Man{constructor(side,type,x,z,o={}){this.side=side;this.type=type;this.x=x
     /* 사격 */
     if(shoot&&engaged&&Math.abs(dy)<.3&&r.th<0){const re=(this.side==='E'?DIFF().re:1.1)*(T_===P?.75+D*.012:.6);if(this.seeT>re*.55){if(this.burst>0){if((this.bT-=dt)<=0){this.bT=this.w.cad;this.burst--;this.shotAt(T_,1);if(!this.burst){this.shT=R(...this.w.gap)*(this.side==='E'?DIFF().re:1);if(Math.random()<.16&&r.rel<0)r.rel=0}}}else if((this.shT-=dt)<=0&&r.rel<0){this.burst=Math.round(R(...this.w.b));this.bT=0}}}
     /* 수류탄 */
-    if(this.side==='E'&&T_===P&&(this.nadeT-=dt)<0){this.nadeT=R(14,30)*DIFF().re;if(D>9&&D<26&&!this.noNade&&!nades.some(n=>n.side==='E')&&Lv.t>(Lv.nT||0)&&this.w.b[1]<6){Lv.nT=Lv.t+[20,12,7][OPT.diff];this.toss(P.x+R(-2.8,2.8),P.z+R(-2.8,2.8))}}
+    if(this.side==='E'&&T_===P&&(this.nadeT-=dt)<0){this.nadeT=R(14,30)*DIFF().re;if(D>9&&D<26&&!this.noNade&&!nades.some(n=>n.side==='E')&&Lv.t>(Lv.nT||0)&&this.w.b[1]<6){Lv.nT=Lv.t+DIFF().nade;this.toss(P.x+R(-2.8,2.8),P.z+R(-2.8,2.8))}}
     if(this.thr&&r.th>.55){const q=this.thr;this.thr=null;throwNade(new V3(this.x,this.y+1.7,this.z),q[0],q[1],this.side)}
     if(sp>1.4&&(this.stepT=(this.stepT||0)-dt*sp)<0){this.stepT=2;if(hyp(this.x-P.x,this.z-P.z)<16)A.play(W.stepSnd||'step',{p:this,g:.28})}}
   toss(x,z){this.rig.blend(grabPose(this.rig),.24);this.rig.th=0;this.thr=[x,z]}
   shotAt(T_,k){const s=Math.sin(this.yaw),c=Math.cos(this.yaw),h=this.y+(this.rig.cr>.5?1.0:1.44),o=new V3(this.x+s*.82-c*.11,h,this.z+c*.82+s*.11);const ty=T_===P?P.y+P.eyeH-.22:T_.y+T_.h*.62;_dv.set(T_.x-o.x,ty-o.y,T_.z-o.z);const L=_dv.length();_dv.divideScalar(L);
-    let sp=this.w.spr*k*this.acc*(1+this.sup*1.5);if(this.side==='E'){sp*=DIFF().spr;if(T_===P)sp*=1+hyp(P.vx,P.vz)*.16+(P.eyeH<1.2?.35:0)+Math.max(0,1.4-this.seeT)*.6;else sp*=1.25;/* 한꺼번에 제대로 겨누는 적의 수를 묶어 둔다 */if(T_===P){const n=[2,3,4][OPT.diff];const tk=P.tok||(P.tok=new Map());const now=Lv.t;for(const[m,t]of tk)if(now-t>2.2||m.dead)tk.delete(m);if(tk.has(this)||tk.size<n)tk.set(this,now);else sp*=2.8}}else sp*=1.2;
+    let sp=this.w.spr*k*this.acc*(1+this.sup*1.5);if(this.side==='E'){sp*=DIFF().spr;if(T_===P)sp*=1+hyp(P.vx,P.vz)*.16+(P.eyeH<1.2?.35:0)+Math.max(0,1.4-this.seeT)*.6;else sp*=1.25;/* 한꺼번에 제대로 겨누는 적의 수를 묶어 둔다 */if(T_===P){const n=DIFF().aim;const tk=P.tok||(P.tok=new Map());const now=Lv.t;for(const[m,t]of tk)if(now-t>2.2||m.dead)tk.delete(m);if(tk.has(this)||tk.size<n)tk.set(this,now);else sp*=2.8}}else sp*=1.2;
     _dv.x+=gauss()*sp;_dv.y+=gauss()*sp*.8;_dv.z+=gauss()*sp;_dv.normalize();this.rig.rec=1;FX.muzzle(o,_dv,this.w.b[1]>6?1.15:1);if(Math.random()<.3)flash(o,5,0xffb060,.05,14);
     A.play(this.w.snd,{p:o,g:this.side==='E'?.95:.62,ref:11});hitscan(o,_dv,this.w.dmg,this,Math.random()<(this.w.b[1]>2?.6:.45))}
   hurt(d,dir,src,head){if(this.dead)return;if(this.god)return;this.hp-=d;this.rig.fl=1;this.sup=Math.min(1.5,this.sup+.5);if(this.ess){this.hp=Math.max(this.hp,30);return}if(this.hp<=0)this.die(dir,src,head)}
