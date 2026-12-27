@@ -13,6 +13,16 @@ names=[h[0] for h in Pt.HEADS];tri=H['tri'];avg=H['avg'];cen=avg[tri].mean(1);ke
 eye=np.array([H[n+'_eye'] for n in names]);MI=int(np.argmin(np.linalg.norm(Pt.vA[H['hv']]-np.array([0,6.2,1.45]),axis=1)))
 add('head',H['uv'],tri,H['w'],{n:(H[n],nrm(H[n],tri,H['hv'])) for n in names},[2100,1050,260,90],.55,dict(names=names,eye=eye.round(5).tolist(),mouth=[H[n][MI].round(5).tolist() for n in names]),.45)
 cl=lambda u:np.c_[u[:,0],1-u[:,1]]
+DR=np.load('work/drape.npz');Z=dict(Z)
+for k,d in(('m','field'),('p','quilt'),('f','field')):
+    Z['cl_'+k]=Z['cl_'+k]+DR[d+'_d'];Z['cln_'+k]=nrm(Z['cl_'+k],Z['cl_tri'],Z['cl_hv'])
+# 어깨·사타구니 이음에서 뼈 무게가 뚝 끊기지 않게 고른다
+def _sw(W,T,it=5):
+    key,inv=np.unique(np.round(Z['cl_m'],4),axis=0,return_inverse=True);inv=inv.reshape(-1);n=len(key);A=np.zeros((n,W.shape[1]));c=np.bincount(inv,minlength=n)[:,None];np.add.at(A,inv,W);A/=c;t=inv[T];e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);d=np.bincount(e.ravel(),minlength=n)[:,None]
+    for _ in range(it):
+        B=np.zeros_like(A);np.add.at(B,e[:,0],A[e[:,1]]);np.add.at(B,e[:,1],A[e[:,0]]);A=A*.5+.5*B/np.maximum(d,1)
+    R=(A/A.sum(1,keepdims=True))[inv];k=np.clip((Z['cl_m'][:,1:2]-1.38)/.05,0,1);return R*(1-k)+W*k
+Z['cl_w']=_sw(Z['cl_w'],Z['cl_tri'])
 add('cloth',cl(Z['cl_uv']),Z['cl_tri'],Z['cl_w'],{k:(Z['cl_'+k],Z['cln_'+k]) for k in'mfp'},[2300,1500,420,150],.35,dict(part=Z['cl_part'].tolist()),.35)
 u0,u1,v0,v1=.355,.770,0,.2075;u=Z['hd_uv'];hu=np.c_[(u[:,0]-u0)/(u1-u0)*512/1024,(1-(u[:,1]-v0)/(v1-v0))*256/1024]
 add('hand',hu,Z['hd_tri'],Z['hd_w'],{k:(Z['hd_'+k],Z['hdn_'+k]) for k in('grip','open')},[1500,760,130,36],.2,None,.25)

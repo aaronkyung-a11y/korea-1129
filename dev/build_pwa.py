@@ -2,7 +2,7 @@
 """설치되는 앱(PWA)판을 만든다: src + pwa → index.html, sw.js, manifest.webmanifest, VERSION, versions/
 쓰는 법: python3 dev/build_pwa.py dev/src dev/pwa ."""
 import sys, os, json, hashlib, re
-VER = '0.3.2'; TAG = 'v0.3.2'; AD = 'a31'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
+VER = '0.4.0'; TAG = 'v0.4'; AD = 'a4'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
 SRC, PWA, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
 URL = 'https://aaronkyung-a11y.github.io/korea-1129/'
 DESC = '수첩 한 권이 다섯 병사의 손을 거친다. 1950년 6월 25일부터 1953년 7월 27일까지, 6·25 전쟁을 일곱 장으로 걷는 1인칭 캠페인 게임.'
@@ -11,7 +11,7 @@ def wr(p, s):
     os.makedirs(os.path.dirname(os.path.join(OUT, p)) or OUT, exist_ok=True); open(os.path.join(OUT, p), 'w', encoding='utf8').write(s)
 def one(s, a, b):
     assert s.count(a) == 1, (s.count(a), a[:80]); return s.replace(a, b)
-JS = '08-assets 10-core 20-gfx 28-body 30-soldier 35-guns 40-world 50-combat 52-crowd 60-player 70-ui 80-chapters 82-chapters 84-chapters 86-thumb @88-app 90-main'.split()
+JS = '08-assets 10-core 20-gfx 24-scan 28-body 30-soldier 35-guns 40-world 50-combat 52-crowd 60-player 70-ui 80-chapters 82-chapters 84-chapters 86-thumb @88-app 90-main'.split()
 js = '\n'.join(rd(f"{PWA if n[0] == '@' else SRC}/{n.lstrip('@')}.js") for n in JS)
 js = one(js, "'assets/'+k", f"'assets/{AD}/'+k")
 h = rd(SRC + '/00-head.html'); b = rd(SRC + '/02-body.html')

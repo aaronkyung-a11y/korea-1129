@@ -34,6 +34,6 @@
 
 - `index.html` 게임(만들어진 파일), `sw.js` 오프라인 저장, `manifest.webmanifest` 앱 정보
 - `lib/` three.js r160(MIT), `fonts/` 송명·나눔손글씨 펜·IBM Plex Sans KR에서 쓰는 글자만 담은 것(OFL)
-- `assets/` 사람(얼굴 열여섯, 옷, 손)과 사진 질감. 사람은 MakeHuman 인체 자료(CC0, npm `ara3d-data` 1.4.0), 땅·벽·나무·쇠·천은 ambientCG(CC0) 사진을 고쳐 만들었다. 실제 인물을 본뜬 얼굴은 없다
+- `assets/` 사람(얼굴 열여섯, 옷, 손)과 사진 질감. 사람은 MakeHuman 인체 자료(CC0, npm `ara3d-data` 1.4.0), 벽·나무·쇠·천은 ambientCG(CC0) 사진, 하늘·땅·나무·풀·바위·소품은 Poly Haven(CC0) 사진과 스캔을 고쳐 만들었다. 옷 주름과 연기·불·폭발은 직접 셈해 만들었다(`dev/assets-tools/drape.py`, `dev/assets-tools/fx/`). 실제 인물을 본뜬 얼굴은 없다
 - `dev/` 소스와 만드는 도구. `dev/assets-tools/`는 `assets/`를 만든 스크립트. `python3 dev/build_pwa.py dev/src dev/pwa .`
 - `versions/` 버전별 화면, `CHANGELOG.md` 변경 기록

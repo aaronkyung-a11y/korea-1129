@@ -31,11 +31,11 @@ const TYPES={
 };
 for(const k in TYPES){const o=TYPES[k];o.faces=o.faces||FACE[o.us?'us':'kr']}
 const bodyMat=mat('body',{map:T.body,normalMap:T.bodyN,roughness:1,alphaTest:.4});bodyMat.normalScale.set(1,-1);
-const skinCache={},bodyG=(t,L)=>{const k=t+L;return skinCache[k]||(skinCache[k]=bodyGeo(TYPES[t],L).done())};
+const skinCache={},bodyG=(t,L,f)=>{const d=f===10,k=t+(d?'d':'')+L;return skinCache[k]||(skinCache[k]=bodyGeo(d?{...TYPES[t],skinK:[.34,.24,.21]}:TYPES[t],L).done())};
 /* 군중용: 머리까지 한 덩어리. 얼굴 그림은 0번 칸에 두고 사람마다 칸을 옮긴다 */
 const crowdGeo=(t,L)=>{const S=bodyGeo(TYPES[t],L);headPart(S,TYPES[t].faces[0],0);return S.done()};
 /* 총 자세: 가슴 기준 [x,y,z, 피치,요,롤] */
-const GP={aim:[-.115,.185,.2,0,0,0],low:[.0,-.01,.2,.5,.72,.12],run:[-.03,.0,.21,-.55,1.05,.25],crouch:[-.02,.03,.21,.32,.58,.08],up:[-.1,.05,.18,-.9,.3,0],thrust:[-.1,.09,.5,.02,0,0]};
+const GP={aim:[-.115,.185,.2,0,0,0],low:[0,-.01,.272,.66,1.0,.10],run:[-.03,.0,.21,-.55,1.05,.25],crouch:[-.055,-.008,.214,.08,.575,.076],up:[-.1,.05,.18,-.9,.3,0],thrust:[-.1,.09,.5,.02,0,0]};
 const DOWN=new V3(0,-1,0),_a=new V3(),_b=new V3(),_c=new V3(),_d=new V3(),_q1=new Q4(),_q2=new Q4(),_q3=new Q4(),_m=new M4();
 function ik2(up,lo,T,pole,L1,L2){/* up의 부모 공간에서 목표 T까지 두 마디를 편다 */_a.copy(T).sub(up.position);let d=_a.length();d=clamp(d,.06,(L1+L2)*.998);_a.normalize();const ca=clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1),sa=Math.sqrt(1-ca*ca);
   _b.copy(pole).addScaledVector(_a,-pole.dot(_a)).normalize();_c.copy(_a).multiplyScalar(ca*L1).addScaledVector(_b,sa*L1);_d.copy(_a).multiplyScalar(d).sub(_c).normalize();_c.normalize();
@@ -50,10 +50,10 @@ const _e1=new V3(),_e2=new V3(),_e3=new V3(),_t1=new V3(),_t2=new V3(),_po=new V
 const _fq=new Q4(),_fp=new Q4(),_fr=new Q4(),_fs=new Q4(),_f1=new V3(),_f2=new V3(),_f3=new V3(),_f4=new V3(),LIMB=[[5,6,7,.07,.05],[8,9,10,.07,.05],[11,12,13,.085,.07],[14,15,16,.085,.07]];
 const _hQ=new Float32Array(4),_dL=new Float32Array(BONES.length*7),_dM=new Float32Array(BONES.length*12),DGR=[[0,.13],[2,.14],[4,.1],[6,.06],[7,.04],[9,.06],[10,.04],[12,.075],[13,.075],[15,.075],[16,.075]];
 class Rig{constructor(type,face){this.type=type;const o=TYPES[type];this.face=face??pick(o.faces);this.L=-1;this.b=BONES.map(b=>{const o=new THREE.Bone();o.position.set(b[2],b[3],b[4]);return o});BONES.forEach((b,i)=>{if(b[1]>=0)this.b[b[1]].add(this.b[i])});this.B={};BONES.forEach((b,i)=>this.B[b[0]]=this.b[i]);
-    this.mesh=new THREE.SkinnedMesh(bodyG(type,1),bodyMat);this.hm=new THREE.SkinnedMesh(headGeo(this.face,1),bodyMat);this.mesh.add(this.b[0]);const sk=new THREE.Skeleton(this.b);for(const m of[this.mesh,this.hm]){m.bind(sk);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=true;m.boundingSphere=new THREE.Sphere(new V3(0,.95,0),1.9)}this.bl=R(1,5);this.lidT=0;this.talk=0;this.mo=0;this.mood=R(-1,1);
+    this.mesh=new THREE.SkinnedMesh(bodyG(type,1,this.face),bodyMat);this.hm=new THREE.SkinnedMesh(headGeo(this.face,1),bodyMat);this.mesh.add(this.b[0]);const sk=new THREE.Skeleton(this.b);for(const m of[this.mesh,this.hm]){m.bind(sk);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=true;m.boundingSphere=new THREE.Sphere(new V3(0,.95,0),1.9)}this.bl=R(1,5);this.lidT=0;this.talk=0;this.mo=0;this.mood=R(-1,1);
     this.root=new THREE.Group();this.tilt=new THREE.Group();this.root.add(this.tilt);this.tilt.add(this.mesh,this.hm);if(o.sc)this.root.scale.setScalar(o.sc);this.ph=Math.random();this.cr=0;this.aim=0;this.run=0;this.fl=0;this.rec=0;this.sp=0;this.gp=[...GP.low];this.br=Math.random()*9;this.long=TYPES[type].gun==='mosin'||TYPES[type].gun==='bar'||TYPES[type].gun==='dp'?.33:.3;this.th=-1;this.th2=0;this.rel=-1;this.reach=0;this.hy=0;this.hands=TYPES[type].gun!=='none';this.dx=0;this.dz=1;this.dk=0}
   /* 거리에 따라 몸을 갈아 끼운다 */
-  lod(d){const k=OPT.q===0?1.6:OPT.q===1?1.15:.8,L=d*k*(this.L===0?.85:1)<5?0:d*k<15?1:2;if(L!==this.L){this.L=L;this.mesh.geometry=bodyG(this.type,L);this.hm.geometry=headGeo(this.face,L)}}
+  lod(d){const k=OPT.q===0?1.6:OPT.q===1?1.15:.8,L=d*k*(this.L===0?.85:1)<5?0:d*k<15?1:2;if(L!==this.L){this.L=L;this.mesh.geometry=bodyG(this.type,L,this.face);this.hm.geometry=headGeo(this.face,L)}}
   /* 눈 깜빡임, 말할 때의 입, 눈썹 */
   mien(s,dt){const B=this.B;if((this.bl-=dt)<0){this.bl=R(1.6,5.5);this.lidT=.16}this.lidT=Math.max(0,this.lidT-dt);const bk=this.lidT>0?Math.sin(PI*this.lidT/.16):0,aim=this.aim,hurt=this.fl;B.lid.rotation.x=Math.max(bk*.52,hurt*.3,aim*.08,-.02+.015*this.mood);
     if(this.talk>0){this.talk-=dt;this.mt=(this.mt||0)-dt;if(this.mt<0){this.mt=R(.06,.13);this.mg=Math.random()<.22?.015:R(.05,.2)}}else this.mg=Math.max(this.run*.07,hurt*.2,s.yell||0);this.mo=damp(this.mo,this.mg||0,18,dt);B.jaw.rotation.x=this.mo;const br=(this.talk>0?.0025*Math.sin(this.br*3.1):0)-.003*Math.max(aim,hurt,this.run*.5)+.0012*this.mood;B.brow.position.y=.06+br}
@@ -79,7 +79,7 @@ class Rig{constructor(type,face){this.type=type;const o=TYPES[type];this.face=fa
     /* 손을 총에 붙인다 */
     if(this.hands){B.gun.updateMatrix();_t1.set(-.034,-.028,-.135).applyMatrix4(B.gun.matrix);_po.set(-.75,-1,-.25);ik2(B.uaR,B.laR,_t1,_po,.275,.27);let thr=false;
       if(this.th>=0){/* 수류탄 던지기(왼손은 총, 오른손이 던진다) */thr=true;this.th+=dt/1.05;const k=this.th,a=smooth(0,.45,k),b=smooth(.5,.72,k);_t1.set(lerp(-.2,-.3,a),lerp(lerp(.05,.42,a),.2,b),lerp(lerp(.2,-.3,a),.5,b));_po.set(-1,-.2,-.3);ik2(B.uaR,B.laR,_t1,_po,.275,.27);B.chest.rotation.y+=-.5*a+1*b;if(k>1){this.th=-1;this.blend(grabPose(this),.3)}}
-      if(thr)B.haR.rotation.set(-.3,0,.1);else hold(B.uaR,B.laR,B.haR,B.gun,GRIP_R);let lx=0,lz=this.long,ly=0;if(this.rel>=0){const k=Math.sin(PI*clamp(this.rel*1.2));lz=lerp(lz,.1,k);ly-=.03*k}_t1.set(.050+lx,-.083+ly,lz-.062).applyMatrix4(B.gun.matrix);_po.set(.7,-1,-.1);ik2(B.uaL,B.laL,_t1,_po,.275,.27);hold(B.uaL,B.laL,B.haL,B.gun,GRIP_L)}
+      if(thr)B.haR.rotation.set(-.3,0,.1);else hold(B.uaR,B.laR,B.haR,B.gun,GRIP_R);let lx=0,lz=this.long,ly=0;if(this.rel>=0){const k=Math.sin(PI*clamp(this.rel*1.2));lz=lerp(lz,.1,k);ly-=.03*k}_t1.set(.044+lx,-.074+ly,lz-.062).applyMatrix4(B.gun.matrix);_po.set(.7,-1,-.1);ik2(B.uaL,B.laL,_t1,_po,.275,.27);hold(B.uaL,B.laL,B.haL,B.gun,GRIP_L)}
     else{const w=Math.sin(this.ph*TAU)*mv*(.4+run*.5);B.uaL.rotation.set(-w,0,.1);B.uaR.rotation.set(w,0,-.1);B.laL.rotation.set(-.25-run*1.1-(TYPES[this.type].a_frame?1:0),0,0);B.laR.rotation.set(-.25-run*1.1-(TYPES[this.type].a_frame?1:0),0,0);if(TYPES[this.type].a_frame)B.chest.rotation.x+=.22}
     this.mien(s,dt);B.neck.rotation.set(-lean*.5+(s.pitch||0)*-.15,0,0);B.head.rotation.set(-lean*.35+aim*.1+(s.nod||0)+(this.talk>0?.035*Math.sin(this.br*4.3)+.02*Math.sin(this.br*7.1):.02*Math.sin(this.br*.47+this.mood*5)),clamp(this.lkS=damp(this.lkS||0,s.look||0,7,dt),-1.1,1.1)*(1-aim)+aim*.36+(1-aim)*(1-run)*(.10*Math.sin(this.br*.31+this.mood*9)+.05*Math.sin(this.br*.83+this.mood*4)),aim*-.14,'YXZ');this.mixin(dt)}
   /* 앞 자세 L에서 T초에 걸쳐 넘어온다. 얼굴 뼈는 섞지 않는다 */

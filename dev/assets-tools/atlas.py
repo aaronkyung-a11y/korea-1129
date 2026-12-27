@@ -22,7 +22,7 @@ def grey(c,mean=.80,con=1.,sat=.25):
     L=c.mean(2,keepdims=True);m=L.mean();g=mean*(1+(L/m-1)*con);t=c/np.maximum(L,1e-3);t=1+(t/t.mean((0,1))-1)*sat;return np.clip(g*t,0,1).astype(np.float32)
 # 손
 im=lin(rd(TEX+'skin_young_asian_male.jpg')[...,::-1]).astype(np.float32);u0,u1,v0,v1=.355,.770,0,.2075;c=im[int((1-v1)*2048):,int(u0*2048):int(u1*2048)];m=np.median(c[c.shape[0]//3:c.shape[0]//2,c.shape[1]//3:],(0,1))
-MEAN=np.array([.50,.335,.235]);c=c*(MEAN/m)**.8*np.array([.86,.82,.77]);H,W_=c.shape[:2];L=c.mean(2);cav=L-cv2.GaussianBlur(L,(0,0),12);rng=np.random.default_rng(3);n=cv2.resize(rng.random((9,18),dtype=np.float32),(W_,H),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(rng.random((50,100),dtype=np.float32),(W_,H),interpolation=cv2.INTER_CUBIC)*.4
+MEAN=np.array([.50,.335,.235]);c=c*(MEAN/m)**.8*np.array([.84,.755,.67]);H,W_=c.shape[:2];L=c.mean(2);cav=L-cv2.GaussianBlur(L,(0,0),12);rng=np.random.default_rng(3);n=cv2.resize(rng.random((9,18),dtype=np.float32),(W_,H),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(rng.random((50,100),dtype=np.float32),(W_,H),interpolation=cv2.INTER_CUBIC)*.4
 d=np.clip((n-.50)*3.2,0,1)*.28+np.clip(-cav*9,0,.5);d=np.clip(d,0,.75)[...,None];c=c*(1-d)+np.array([.085,.06,.04])*d
 hh=cv2.resize(cav,(512,256),interpolation=cv2.INTER_AREA)*7;N3=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*4,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*4,np.ones_like(hh)])
 put(0,0,512,256,srgb(c).astype(np.float32),n=N3,r=.62)
@@ -30,7 +30,7 @@ HANDUV=(u0,u1,v0,v1)
 b=rd(TEX+'outfit_shoes02.jpg')[...,:3][...,::-1];hb=cv2.resize(b.mean(2),(256,256),interpolation=cv2.INTER_AREA)*1.6;bm=b.mean(2)>.06;b=np.where(bm[...,None],b,b[bm].mean(0));put(512,0,256,256,grey(b,.62,.95,.2),n=np.dstack([-cv2.Sobel(hb,cv2.CV_32F,1,0,ksize=3)/8*3,cv2.Sobel(hb,cv2.CV_32F,0,1,ksize=3)/8*3,np.ones_like(hb)]),r=.58)
 def hair(f,x,y,con=.9):
     i=cv2.imread(TEX+f,cv2.IMREAD_UNCHANGED).astype(np.float32)/255;c,a=i[...,:3][...,::-1],i[...,3];c=c.copy();w=a[...,None];bl=cv2.GaussianBlur(c*w,(0,0),30)/(cv2.GaussianBlur(a,(0,0),30)[...,None]+1e-3);c=c*w+bl*(1-w);L=c.mean(2);m=(L*a).sum()/a.sum();g=np.clip(.62*(1+(L/m-1)*con),.05,1);hh=cv2.resize(g,(256,256),interpolation=cv2.INTER_AREA)
-    put(x,y,256,256,np.dstack([g]*3),a=a,n=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*2.6,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*2.6,np.ones_like(hh)]),r=.55)
+    put(x,y,256,256,np.dstack([g]*3),a=a,n=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*2.6,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*2.6,np.ones_like(hh)]),r=.80)
 hair('hair_short04.png',768,0);hair('hair_rehmanpolanski_hair_bun_brown.png',0,256,.7);hair('hair_toigo_blunt_bob_with_bangs.png',256,256,.55)
 c,n,r=acg('Wood027',.6);put(512,256,256,256,grey(c,.76,1.05,.4),n=n*[1.4,1.4,1],r=np.clip(r*.9+.15,.5,1))
 c,n,r=acg('Metal038');put(768,256,256,256,grey(c,.70,1.2,.2),n=n,r=np.clip(r*1.0+.12,.2,.8))
@@ -60,7 +60,7 @@ hh=cv2.resize(f,(256,256),interpolation=cv2.INTER_AREA);put(768,768,256,256,np.d
 from PIL import Image
 o=np.dstack([np.clip(rgb,0,1),np.clip(al,0,1)]);o=(o*255+.5).astype(np.uint8);Image.fromarray(o,'RGBA').save('work/body.webp',quality=84,method=6,alpha_quality=60);Image.fromarray(o[...,:3]).save('work/body.png')
 Image.fromarray(o,'RGBA').save('work/body_a.png')
-q=lambda a:cv2.resize(a,(2048,1024),interpolation=cv2.INTER_AREA)
-nm=np.dstack([np.clip(q(nx)*.5/1.0+.5,0,1),np.clip(q(ny)*.5+.5,0,1),q(ro)]);Image.fromarray((nm*255+.5).astype(np.uint8)).save('work/bodyn.jpg',quality=87,subsampling=0)
+q=lambda a:a
+nm=np.dstack([np.clip(q(nx)*.5/1.0+.5,0,1),np.clip(q(ny)*.5+.5,0,1),q(ro)]);Image.fromarray((nm*255+.5).astype(np.uint8)).save('work/bodyn.jpg',quality=80,subsampling=0)
 import os;print(os.path.getsize('work/body.webp'),os.path.getsize('work/bodyn.jpg'))
 cv2.imwrite('/home/claude/k625/shots/s1.jpg',cv2.resize(o[1024:,3072:,:3][...,::-1],(1000,1000)))

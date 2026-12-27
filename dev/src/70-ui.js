@@ -27,6 +27,9 @@ const HUD={spread:0,hmT:0,ntT:0,sbT:0,
 /* ───────── 진행 엔진: 장 → 지점 → 대본 ───────── */
 /* 말하는 사람을 찾아 입을 움직인다 */
 function voice(n,d){if(!n)return;for(const m of men){if(m.dead||m.side!=='A'||!m.name)continue;if(n.includes(m.name)||m.name.includes(n)||m.rank&&n[0]===m.name[0]&&n.includes(m.rank)){m.rig.talk=d*.86;return}}}
+/* 장마다 쓰는 땅 네 겹과 하늘 */
+const noPic=f=>{$('#ld').hidden=false;$('#ld').innerHTML='그림을 받지 못했다. 인터넷을 확인하자.<br><button class="go" style="margin:18px auto 0">다시 받기</button>';$('#ld button').onclick=f};
+const PICS=[['mud,grs,wal,drt','over'],['drt,grs,wal,ash','belf,kl06'],['rub,grs,wal,snd','indu'],['asp,rub,cob','kloo,belf,kl06'],['snw,drt,ash','kloo'],['ash,rub,wal,drt','over'],['drt,grs,wal,ash','kl06,belf']].map(([g,s])=>[...g.split(',').flatMap(k=>['g_'+k+'.webp','n_'+k+'.webp']),...s.split(',').map(k=>'s_'+k+'.webp')]);
 const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t:0,tm:[],co:[],q:[],qT:0,ev:null,mk:null,bounds:null,camF:null,u:null,
   on(e){if(this.ev&&this.ev[e])this.ev[e]()},
   clear(){for(const m of men){m.rig.mesh.skeleton.dispose()}men.length=corpses.length=nades.length=shells.length=rockets.length=picks.length=tanks.length=0;SMK.a.length=GLO.a.length=0;CR.clear();U.uShore.value=20;U.uBoat.value.set(0,-999);this.tm=[];this.co=[];this.q=[];this.qT=0;this.nT=0;this.t=0;this.mk=null;this.camF=null;this.cine=false;this.u=null;this.ev=null;this.noVm=false;this.call=null;this.uS=null;this.fl=null;spots.length=0;P.coldOn=false;P.cold=0;P.god=false;W.wat=undefined;WX.set(null);A.quiet();HUD.obj('');HUD.tip('');HUD.sub('','');$('#clk').hidden=true;$('#bars').classList.remove('on')},
@@ -34,9 +37,9 @@ const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t
   /* 한 지점 안의 중간 기록과, 같은 지점에서 쓰러진 횟수 */miss:0,sub:0,
   enter(id,ph){const k=id+'-'+ph,s=store.get('sub',null);this.sub=s&&s[0]===k?s[1]:0;if(this.mk_!==k){this.mk_=k;this.miss=0}P.grT=this.miss?4:0;P.hw=0},
   mark(n){this.sub=n;store.set('sub',[this.id+'-'+this.ph,n]);HUD.note('여기까지 기록했다');P.band=Math.max(P.band,3);P.hp=Math.max(P.hp,70);HUD.hp();HUD.ammo()},
-  start(id,ph=0){UI.hide();UI.black(1,'');$('#ld').hidden=false;setTimeout(()=>{this.build(id);const c=CH[id];this.ph=ph;this.kills=this.pk=0;this.t=0;this.over=false;P.shots=P.hitsN=0;P.arm(c.arm,c.nade??3);const s=c.ph[ph].at;P.reset(s[0],s[1],s[2],{pitch:s[3]});P.show();this.enter(id,ph);c.ph[ph].set?.(true);HUD.hp();HUD.ammo();P.camera(.016);setQuality();c.amb?.();
+  start(id,ph=0){UI.hide();UI.black(1,'');$('#ld').hidden=false;$('#ld').textContent='수첩을 펴는 중';PIC.need(PICS[id]).then(()=>setTimeout(()=>{this.build(id);const c=CH[id];this.ph=ph;this.kills=this.pk=0;this.t=0;this.over=false;P.shots=P.hitsN=0;P.arm(c.arm,c.nade??3);const s=c.ph[ph].at;P.reset(s[0],s[1],s[2],{pitch:s[3]});P.show();this.enter(id,ph);c.ph[ph].set?.(true);HUD.hp();HUD.ammo();P.camera(.016);setQuality();c.amb?.();
       try{renderer.compile(scene,cam);renderer.compile(vmScene,vmCam)}catch(e){}
-      this.play=true;this.paused=false;$('#hud').classList.remove('off');$('#tc').classList.remove('off');$('#ld').hidden=true;this.par(this.main(ph));if(ph>0)UI.black(0)},60)},
+      this.play=true;this.paused=false;$('#hud').classList.remove('off');$('#tc').classList.remove('off');$('#ld').hidden=true;this.par(this.main(ph));if(ph>0)UI.black(0)},60),()=>noPic(()=>this.start(id,ph)))},
   *main(ph){const c=CH[this.id];for(let i=ph;i<c.ph.length;i++){this.ph=i;if(i>ph){this.save(this.id,i);this.enter(this.id,i);HUD.note('여기까지 기록했다')}else this.save(this.id,i);yield*c.ph[i].go(i>ph)}yield*this.done()},
   save(i,p){store.set('at',[i,p]);const m=store.get('max',0);if(i>m)store.set('max',i)},
   par(g){const c={g,w:0};this.co.push(c);return c},
@@ -67,7 +70,7 @@ const UI={from:null,
   hide(){for(const e of document.querySelectorAll('.ov'))e.hidden=true;$('#skip').hidden=true},
   show(id){this.hide();$(id).hidden=false},
   black(k,t){this.dk=k>0;if(!k)this.dT=U.uTime.value;const b=$('#blk');b.style.opacity=k;if(t!==undefined)b.firstChild.textContent=t},
-  menu(){Lv.stop();Lv.over=false;this.hide();this.black(1,'');setTimeout(()=>{menuScene();this.show('#menu');this.black(0);const a=store.get('at',null);$('#mGo').textContent=a&&(a[0]||a[1])?`이어서 · ${a[0]+1}장 ${CH[Math.min(a[0],CH.length-1)].t}`:'처음부터';$('#ld').hidden=true;MU.set('menu')},30)},
+  menu(){Lv.stop();Lv.over=false;this.hide();this.black(1,'');/* 첫 화면의 땅과 하늘은 2장과 같다 */$('#ld').hidden=false;$('#ld').textContent='수첩을 펴는 중';PIC.need(PICS[1]).then(()=>setTimeout(()=>{menuScene();this.show('#menu');this.black(0);const a=store.get('at',null);$('#mGo').textContent=a&&(a[0]||a[1])?`이어서 · ${a[0]+1}장 ${CH[Math.min(a[0],CH.length-1)].t}`:'처음부터';$('#ld').hidden=true;MU.set('menu')},30),()=>noPic(()=>this.menu()))},
   sel(){this.show('#sel');const c=$('#cs'),mx=OPT.all?99:store.get('max',0);c.innerHTML='';CH.forEach((h,i)=>{const b=document.createElement('button');const lk=i>mx;b.className=lk?'lk':'';b.style.backgroundImage=THUMB[i]?`url(${THUMB[i]})`:`linear-gradient(160deg,${h.tone||'#4a5550'},#12181a)`;b.innerHTML=`<small></small><b></b><em></em>`;b.children[0].textContent=h.d;b.children[1].textContent=`${i+1}. ${h.t}`;b.children[2].textContent=lk?'앞 장을 마치면 열린다':h.p;b.onclick=()=>{if(!lk)this.brief(i,0)};c.append(b)})},
   brief(i,ph=0){const h=CH[i];A.init();MU.set('sad');A.play('cloth',{g:.8,rv:0});this.show('#brf');this.bi=i;this.bp=ph;$('#pg .n').scrollTop=0;$('#pg h3').textContent=`${i+1}장. ${h.t}`;$('#pg .m').textContent=`${h.d}  ·  ${h.p}  ·  ${h.u}`;const n=$('#pg .n');clearInterval(this.pn);let k=0;const tx=h.note;n.textContent='';const step=()=>{k+=2;n.textContent=tx.slice(0,k);if(k%6===0)A.play('pen',{g:.8,rv:0,v:.3});if(k>=tx.length)clearInterval(this.pn)};this.pn=setInterval(step,50);n.onclick=()=>{clearInterval(this.pn);n.textContent=tx};
     /* 지도: 수첩이 지나온 길 */const X=l=>(l-123.6)*58,Y=l=>(43.2-l)*74,pt=(a)=>`${X(a[0]).toFixed(1)},${Y(a[1]).toFixed(1)}`,L=CH.slice(0,i+1).map(c=>c.ll),cur=h.ll;const vb=`${X(cur[0])-190} ${Y(cur[1])-205} 380 410`;const road=L.filter((p,j)=>!j||p!==L[j-1]);

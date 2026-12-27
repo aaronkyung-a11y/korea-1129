@@ -35,7 +35,7 @@ SP=dict(
  kr_h=dict(s={'young_asian_male':.5,'middleage_asian_male':.5},brow='012',bk=1.1,beard=.2,dirt=.8,tone=[.76,.71,.65],seed=8),
  us_a=dict(s={'young_caucasian_male':1},brow='001',bk=.75,beard=.25,dirt=.45,tone=[.97,.92,.9],seed=9,hair=[.10,.055,.028],eye='blue',freck=.8),
  us_b=dict(s={'middleage_caucasian_male':1},brow='008',bk=.8,beard=.7,dirt=.6,tone=[.90,.83,.8],seed=10,hair=[.055,.032,.02],eye='brown'),
- us_c=dict(s={'young_african_male':1},brow='007',bk=.9,beard=.25,dirt=.2,tone=[1.45,1.42,1.4],seed=11),
+ us_c=dict(s={'young_african_male':1},brow='007',bk=.9,beard=.25,dirt=.06,tone=[1.30,1.30,1.32],seed=11),
  kr_w=dict(s={'young_asian_female':1},brow='009',bk=.8,beard=0,dirt=.12,tone=[.96,.93,.9],seed=12,lip=.55),
  kr_x=dict(s={'middleage_asian_female':.7,'old_asian_female':.3},brow='005',bk=.8,beard=0,dirt=.2,tone=[.86,.82,.78],seed=13,lip=.6),
  kr_o=dict(s={'old_asian_male':1},brow='010',bk=.7,beard=.35,dirt=.2,tone=[.78,.82,.84],seed=14,grey=.85),
@@ -70,7 +70,7 @@ for hi,nme in enumerate(names):
     lipm=(kind==0)&(ax<.034)&(y>-.032)&(y<.012)&(z>.075);rg=col[:,0]/(col[:,1]+1e-4);bs=np.median(rg[cheek]);lk=lipm*ss(1.04*bs,1.38*bs,rg)*sp.get('lip',.62)
     tgt=np.median(col[cheek],0)*np.array([.66,.52,.47]);col=col*(1-lk[:,None])+tgt*lk[:,None]*(np.maximum(lum,1e-4)/ (np.median(lum[lipm])+1e-4))[:,None]**.6
     # 색조·핏기·얼룩
-    col*=np.array(sp['tone']);rosy=np.exp(-(((ax-.045)/.022)**2+((y-.018)/.02)**2))+.8*np.exp(-((ax/.014)**2+((y-.022)/.014)**2))
+    col*=np.array(sp['tone'])*(np.array([.96,.875,.79]) if nme in('kr_a','kr_b','kr_c','kr_d','kr_e','kr_f','kr_h','us_a','us_b') else np.array([1.02,.97,.92]) if nme!='us_c' else 1.);rosy=np.exp(-(((ax-.045)/.022)**2+((y-.018)/.02)**2))+.8*np.exp(-((ax/.014)**2+((y-.022)/.014)**2))
     col*=1+np.array([.10,-.05,-.07])*(rosy*(.5+n1))[:,None];col*=(1+.20*(n2-.5)+.16*(n1-.5))[:,None]
     if sp.get('freck'):
         g=np.random.default_rng(sd);
@@ -95,7 +95,7 @@ for hi,nme in enumerate(names):
     lid=np.exp(-((dr-ec[3]*1.09)/.0035)**2)*(z>.05);col*=1-lid[:,None]*np.array([.16,.22,.24])
     if sp.get('scar'):k=np.exp(-((x-.042-(y-.01)*.5)/.0008)**2)*ss(-.008,.0,y)*ss(.036,.028,y)*(z>.03);col=col*(1-.35*k[:,None])+np.array([.62,.36,.30])*.35*k[:,None]
     # 음영: 턱 밑, 귀 뒤, 콧방울
-    ao=np.ones(len(P));ao*=np.where(kind==1,.62+.38*ss(-.012,-.07,y)*1.0,1);ao*=1-.30*ss(-.028,-.045,y)*(kind==0)*ss(.085,.03,z);col*=ao[:,None]
+    ao=np.ones(len(P));lb=np.zeros((N,N),np.float32);lb[ys,xs]=col.mean(1);lb,_=dilate(lb,ID>=0,26);cv_=(lb-cv2.GaussianBlur(lb,(0,0),18))[ys,xs]/(np.median(lb[ys,xs])+1e-4);col*=(1+np.clip(cv_*.8,-.20,.13)*(kind==0)*(1-hm))[:,None];sun=(kind==0)*(ss(.03,.10,y)*.5+.5*ss(.05,.09,z));col*=1-np.array([.05,.13,.17])*(sun*.8)[:,None];ao*=1-.34*np.exp(-((dr/ (ec[3]*1.75))**4))*(y>ec[1]+ec[3]*.35)*(kind==0);ao*=1-.20*np.exp(-((ax-.030-.28*np.clip(.012-y,-.02,.05))/.004)**2)*ss(-.022,-.004,y)*ss(.028,.014,y)*(z>.05);ao*=1-.42*np.exp(-((ax-.0085)/.0045)**2-((y-.0135)/.0032)**2)*(z>.08);ao*=np.where(kind==1,.62+.38*ss(-.012,-.07,y)*1.0,1);ao*=1-.30*ss(-.028,-.045,y)*(kind==0)*ss(.085,.03,z);col*=ao[:,None]
     # 때와 그을음, 땀
     dk=sp['dirt']
     if dk:
@@ -112,7 +112,7 @@ for hi,nme in enumerate(names):
     small=cv2.resize(im,(TS,TS),interpolation=cv2.INTER_AREA);r,c=hi//4,hi%4;out[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=small
     # 요철: 피부 결과 주름(밝기의 고주파)
     g_=np.zeros((N,N),np.float32);base=bare.mean(1);g_[ys,xs]=base/ (np.median(base)+1e-4);g_,_=dilate(g_,ms,26);hf=g_-cv2.GaussianBlur(g_,(0,0),14);hf=np.clip(hf,-.25,.25)
-    add=np.zeros((N,N),np.float32);add[ys,xs]=(n3-.5)*.05-.0*x+lk*.0+np.where(hm>.4,(n3-.5)*.35,0);t=cv2.resize(hf*1.5+add,(TS,TS),interpolation=cv2.INTER_AREA);t[int(.866*TS):,int(.866*TS):]=0
+    add=np.zeros((N,N),np.float32);add[ys,xs]=(n3-.5)*.05-.0*x+lk*.0+np.where(hm>.4,(n3-.5)*.35,0);t=cv2.resize(hf*2.6+add*1.6,(TS,TS),interpolation=cv2.INTER_AREA);t[int(.866*TS):,int(.866*TS):]=0
     nrm[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=t
     ro=np.full((N,N),.56,np.float32);oil=np.exp(-((ax/.03)**2))*(y>.0)*(z>.05);ro[ys,xs]=np.clip(.60-.13*oil-.13*(lk>.2)+.14*(n2-.5)+.22*hd+(.18*m if dk else 0),.3,.95);ro[e0:,e0:]=.07;ro[q0:,q0:]=.95;rgh[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=cv2.resize(ro,(TS,TS),interpolation=cv2.INTER_AREA)
     print(nme,end=' ',flush=True)
