@@ -9,7 +9,7 @@ const bagsOn=(L,ok,o={},dz=-3.1)=>{for(let i=0;i<L.length-1;i++){const[ax,az]=L[
 /* 넓게 퍼지되 가운데가 더 짙은 줄 */
 const wx=s=>Math.random()<.55?R(-38,38):R(-s,s);
 const ridge=(x,z)=>Math.pow(1-Math.abs(2*fbm(x,z,4)-1),2);
-const mtn=(x,z,r0,r1,h,s=.006)=>smooth(r0,r1,hyp(x,z))*(ridge(x*s+7,z*s+3)*.8+fbm(x*s*3,z*s*3,3)*.25)*h;
+const mtn=(x,z,r0,r1,h,s=.006)=>{/* 뾰족한 톱니가 아니라 닳은 산줄기 */const u=2*fbm(x*s+7,z*s+3,3)-1,r=1-Math.sqrt(u*u+.006);return smooth(r0,r1,hyp(x,z))*(r*r*.86+fbm(x*s*2.6,z*s*2.6,2)*.24)*h};
 /* 참호 벽 판자 */
 function planks(L,o={}){const c=C(o.c||'#5b4630');for(let i=0;i<L.length-1;i++){const[ax,az]=L[i],[bx,bz]=L[i+1],len=hyp(bx-ax,bz-az),r=Math.atan2(-(bz-az),bx-ax),n=Math.max(1,Math.round(len/1.5));for(let k=0;k<n;k++){const t=(k+.5)/n,x=lerp(ax,bx,t),z=lerp(az,bz,t),y=W.ground(x,z);for(const s of[1,-1]){if(hash(i*31+k,s+5+Math.round(ax))<(o.gap??.16))continue;const[px,pz]=at(x,z,r,0,s*.82);for(let j=0;j<3;j++)W.B.add('wood',G.box,TM(px,y+.16+j*.29,pz,(hash(k,j)-.5)*.05,r,(hash(j,k+i)-.5)*.04,len/n*1.02,.24,.045),c.map(v=>v*(.7+hash(k*4+j,i)*.5)),{ao:y-.1,aoh:1.2});W.box(px,pz,len/n*.5,.07,r,y-.3,y+.88,{kind:'wood'});const[qx,qz]=at(x,z,r,len/n*.48,s*.77);W.B.add('wood',G.cylLo,TM(qx,y+.5,qz,0,0,0,.05,1.12,.05),c.map(v=>v*.7))}
     if(o.duck!==false&&k%1===0)for(let j=0;j<4;j++){const[dx,dz]=at(x,z,r,(j-1.5)*len/n*.25,0);W.B.add('wood',G.box,TM(dx,W.ground(dx,dz)+.04,dz,0,r,0,.16,.05,.8),c.map(v=>v*(.55+hash(j,k)*.3)))}}}}
@@ -18,7 +18,7 @@ const E=(t,x,z,o)=>put('E',t,x,z,o),F=(t,x,z,o)=>{const m=put('A',t,x,z,{mode:'h
 const tip=(a,b)=>HUD.tip(TOUCH?a:b);
 const nade0=()=>P.nade=Math.max(P.nade,3);
 function*tipFor(a,b,ev,t=9){let ok=false;Lv.ev={...(Lv.ev||{}),[ev]:()=>ok=true};tip(a,b);const e=Lv.t+t;yield()=>ok||Lv.t>e;HUD.tip('')}
-function mount(m){P.mount=m;P.cr=false;P.yaw=m.yaw;P.pitch=m.pitch||0;P.ads=0;IN.ads=false;IN.fire=false;m.post&&(m.post.visible=false);if(m.gun?.shield){/* 방패가 시야를 가리지 않게 아래쪽만 남긴다 */m.gun.shield.visible=false;m.gun.low.visible=true}P.az=0;P.show()}
+function mount(m){/* 장전하거나 총을 바꾸던 중에 거치 총을 잡으면 하던 동작은 그만둔다 */if(P.st!=='idle'){P.st='idle';P.stT=0;P.rout=0;P.nx=undefined;P.swd=false}P.mount=m;P.cr=false;P.yaw=m.yaw;P.pitch=m.pitch||0;P.ads=0;IN.ads=false;IN.fire=false;m.post&&(m.post.visible=false);if(m.gun?.shield){/* 방패가 시야를 가리지 않게 아래쪽만 남긴다 */m.gun.shield.visible=false;m.gun.low.visible=true}P.az=0;P.show()}
 function unmount(){const m=P.mount;if(!m)return;m.post&&(m.post.visible=true);if(m.gun?.shield){m.gun.shield.visible=true;m.gun.low.visible=false}P.mount=null;IN.ads=false;IN.fire=false;P.show();HUD.ammo()}
 const spots=[];/* 거치 기관총 자리 */
 function mgSpot(x,z,yaw,lim=.85,eh=1.66){const post=PR.mgPost(x-Math.sin(yaw)*.95,z-Math.cos(yaw)*.95,yaw);post.position.y=W.ground(x,z)+eh-.34;const s={x,z,post,yaw,lim,eh};spots.push(s);return s}
@@ -80,7 +80,7 @@ CH.push({ty:[...EN,...OK,'civ','civw','civb','porter','civo','civg','civk'],t:'�
    const br=L.sub>0;if(br){P.reset(14.2,90.6,0);P.show()}else L.par(L.wave({n:12,max:5,types:['kpa','kpah','kpas'],at:()=>[R(-20,40),R(12,20)],tag:'d',mode:'assault',goal:()=>[P.x+R(-3,3),Math.max(40,P.z-8)],stop:9,every:2}));if(!br)L.talk(['오 중사','강 남쪽에서 다시 막는다! 다리로! 뛰어!']);
    s.forEach((m,i)=>{m.mode='move';m.goal=[[9.5,90],[19,91],[15,93]][i];m.after='hold';m.god=true;if(br){[m.x,m.z]=m.goal;m.y=W.stand(m.x,m.z)}});if(!br)L.par(tipFor('스틱을 위로 끝까지 밀면 <b>달린다</b>','<b>Shift</b>를 누르면 달린다','none',6));
    if(!br){yield*L.goal('소양강 다리를 건너라',14,86.5,3.2);L.mark(1)}for(const g of CR.gs)if(g.style==='march')g.on=false;const sp=mgSpot(14.2,89.4,0,.6,1.4);PR.bags(14.2,88.3,2.4,0,4);CH[0].fix?.();yield*L.use('기관총으로 다리를 막아라',14.2,89.4,'기관총을 잡는다');mount({type:'mg',x:14.2,z:89.4,yaw:0,lim:.55,eh:1.4,p0:-.35,p1:.25,post:sp.post,lockd:1});
-   HUD.obj('다리를 건너오는 적을 막아라');L.talk(['오 중사','다 건널 때까지만 버텨라! 정식아, 쏴!']);yield*L.wave({n:18,max:7,types:['kpa','kpah','kpa','kpas'],at:()=>[14+R(-1.5,1.5),R(38,43)],tag:'f',mode:'charge',goal:()=>[14+R(-2,2),88],every:1.1,grp:2,left:3});
+   HUD.obj('다리를 건너오는 적을 막아라');L.talk(['오 중사','다 건널 때까지만 버텨라! 정식아, 쏴!']);yield*L.wave({n:18,max:7,types:['kpa','kpah','kpa','kpas'],at:()=>[14+R(-1.5,1.5),R(28,35)],tag:'f',mode:'charge',goal:()=>[14+R(-2,2),88],every:1.1,grp:2,left:3});
    L.talk(['오 중사','됐다, 물러가자! 정식아, 이제 —']);yield 1.6;L.cineOn();A.fall(P.x+3,P.z-3,1.9,1.3);alarm(P.x+3,P.z-3,1.9,6);yield 1.9;POST.u.uWhite.value=1;explode(new V3(P.x+3,P.y,P.z-3),{s:1.5,r:1,dmg:0});A.muffle(6);A.play('ear',{g:1,rv:0});L.white=1.2;MU.set('none');yield 2.2}}]});}
 
 /* ═════════ 2장. 328고지 — 다부동 ═════════ */

@@ -34,7 +34,7 @@ const PICS=[['mud,grs,wal,drt','over'],['drt,grs,wal,ash','belf,kl06'],['rub,grs
 const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t:0,tm:[],co:[],q:[],qT:0,ev:null,mk:null,bounds:null,camF:null,u:null,
   on(e){if(this.ev&&this.ev[e])this.ev[e]()},
   clear(){for(const m of men){m.rig.mesh.skeleton.dispose()}men.length=corpses.length=nades.length=shells.length=rockets.length=picks.length=tanks.length=0;SMK.a.length=GLO.a.length=0;CR.clear();U.uShore.value=20;U.uBoat.value.set(0,-999);this.tm=[];this.co=[];this.q=[];this.qT=0;this.nT=0;this.t=0;this.mk=null;this.camF=null;this.cine=false;this.u=null;this.ev=null;this.noVm=false;this.call=null;this.uS=null;this.fl=null;spots.length=0;P.coldOn=false;P.cold=0;P.god=false;W.wat=undefined;WX.set(null);A.quiet();HUD.obj('');HUD.tip('');HUD.sub('','');$('#clk').hidden=true;$('#bars').classList.remove('on')},
-  build(id){this.clear();this.id=id;const c=CH[id];srand(id*977+13);W.reset();setUniform(c.uni||'army');for(const t of c.ty||[])cmesh(t);c.build();W.finish();this.bounds=c.bounds||[-W.w/2+6,W.w/2-6,-W.d/2+6,W.d/2-6];if(!c.wat&&W.wat===undefined)W.wat=undefined},
+  build(id){this.clear();this.id=id;const c=CH[id];srand(id*977+13);W.reset();setUniform(c.uni||'army');for(const t of c.ty||[])cmesh(t);c.build();W.finish();FSH.make();this.bounds=c.bounds||[-W.w/2+6,W.w/2-6,-W.d/2+6,W.d/2-6];if(!c.wat&&W.wat===undefined)W.wat=undefined},
   /* 한 지점 안의 중간 기록과, 같은 지점에서 쓰러진 횟수 */miss:0,sub:0,
   enter(id,ph){const k=id+'-'+ph,s=store.get('sub',null);this.sub=s&&s[0]===k?s[1]:0;if(this.mk_!==k){this.mk_=k;this.miss=0}P.grT=this.miss?4:0;P.hw=0},
   mark(n){this.sub=n;store.set('sub',[this.id+'-'+this.ph,n]);HUD.note('여기까지 기록했다');P.band=Math.max(P.band,3);P.hp=Math.max(P.hp,70);HUD.hp();HUD.ammo()},
@@ -57,7 +57,9 @@ const Lv={id:-1,ph:0,play:false,cine:false,over:false,paused:true,kills:0,pk:0,t
   *title(a,b){UI.black(1,a+(b?'\n'+b:''));yield 3;UI.black(0)},
   al(tag){let n=0;for(const m of men)if(m.side==='E'&&!m.dead&&(!tag||m.tag===tag))n++;return n},
   /* 물결처럼 밀려오는 적. o:{n,max,types,at,mode,goal,left,every} */
-  *wave(o){let s=0;const mx=Math.max(2,Math.round(o.max*DIFF().mx*[.8,1,1][OPT.q])),n=Math.round(o.n*DIFF().n);const tag=o.tag||'w';while(s<n){if(this.al(tag)<mx){const g=Math.min(o.grp||3,n-s,mx-this.al(tag));for(let i=0;i<g;i++){const p=o.at(s);const e=put('E',pick(o.types),p[0]+R(-2,2),p[1]+R(-2,2),{mode:o.mode||'assault',tag,goal:o.goal?.(),spd:R(.92,1.1),...(o.o||{})});if(o.stop)e.stop=o.stop;e.wv=.01;s++}}yield o.every??1.4;o.each?.(s)}yield()=>this.al(tag)<=(o.left??0);},
+  /* 길이 막혀 오지 못하는 적 때문에 싸움이 끝나지 않는 일이 없게: 28초 동안 줄지 않으면 안 보이는 적은 거두고 보이는 적은 달려들게 한다 */
+  stall(tag){let n=1e9,t=this.t;return()=>{const c=this.al(tag);if(c!==n){n=c;t=this.t}else if(c&&this.t-t>28){t=this.t-20;let k=0;for(const m of men)if(m.tag===tag&&!m.dead&&m.side==='E'&&!m.frozen){if(!SEE.at(m.x,m.z,m.y)&&hyp(m.x-P.x,m.z-P.z)>12){if(k++<2)m.gone=true}else{m.mode='charge';m.stop=undefined}}}return c}},
+  *wave(o){let s=0;const mx=Math.max(2,Math.round(o.max*DIFF().mx*[.8,1,1][OPT.q])),n=Math.round(o.n*DIFF().n);const tag=o.tag||'w',al=this.stall(tag);while(s<n){if(al()<mx){const g=Math.min(o.grp||3,n-s,mx-this.al(tag));for(let i=0;i<g;i++){const p=o.at(s);const e=put('E',pick(o.types),p[0]+R(-2,2),p[1]+R(-2,2),{mode:o.mode||'assault',tag,goal:o.goal?.(),spd:R(.92,1.1),...(o.o||{})});if(o.stop)e.stop=o.stop;e.wv=.01;s++}}yield o.every??1.4;o.each?.(s)}yield()=>al()<=(o.left??0);},
   tick(dt){this.t+=dt;this.dt=dt;for(let i=this.tm.length-1;i>=0;i--){const t=this.tm[i];if((t[0]-=dt)<=0){this.tm.splice(i,1);t[1]()}}
     if(this.over){if((this.fT-=dt)<0&&this.fT>-9){this.fT=-99;UI.die(this.failT)}}
     else{for(let i=0;i<this.co.length;i++){const c=this.co[i];if(typeof c.w==='number'){c.w-=dt;if(c.w>0)continue}else if(c.w&&!c.w())continue;const r=c.g.next();if(r.done){this.co.splice(i--,1)}else c.w=r.value??0}
