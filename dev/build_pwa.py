@@ -2,10 +2,10 @@
 """설치되는 앱(PWA)판을 만든다: src + pwa → index.html, sw.js, manifest.webmanifest, VERSION, versions/
 쓰는 법: python3 dev/build_pwa.py dev/src dev/pwa ."""
 import sys, os, json, hashlib, re
-VER = '0.9.0'; TAG = 'v0.9'; AD = 'a8'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
+VER = '1.0.0'; TAG = 'v1.0'; AD = 'a9'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
 SRC, PWA, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
 URL = 'https://aaronkyung-a11y.github.io/korea-1129/'
-DESC = '수첩 한 권이 다섯 병사의 손을 거친다. 1950년 6월 25일부터 1953년 7월 27일까지, 6·25 전쟁을 일곱 장과 두 개의 작은 전투로 걷는 1인칭 캠페인 게임.'
+DESC = '수첩 한 권과 거기서 찢어 준 종이가 일곱 병사의 손을 거친다. 1950년 6월 25일부터 1953년 7월 27일까지, 6·25 전쟁을 아홉 장으로 걷는 1인칭 캠페인 게임.'
 rd = lambda p: open(p, encoding='utf8').read()
 def wr(p, s):
     os.makedirs(os.path.dirname(os.path.join(OUT, p)) or OUT, exist_ok=True); open(os.path.join(OUT, p), 'w', encoding='utf8').write(s)

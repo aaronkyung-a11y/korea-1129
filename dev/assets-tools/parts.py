@@ -85,7 +85,11 @@ if __name__=='__main__':
     scalp=np.maximum(ss(.088,.125,y),ss(.03,-.03,z)*ss(-.02,.03,y))
     neckm=ss(-.05,-.095,y)
     out={}
-    ANG=lambda n:([] if n in('kr_g','kr_o') else [('mouth/mouth-angles-up',.40)]+E('corner1-up',.12))+([('mouth/mouth-upperlip-volume-decr',.45),('mouth/mouth-lowerlip-volume-decr',.35)] if n[:2]=='kr' and n not in('kr_w','kr_k','kr_b') else [])
+    MEN=('kr_a','kr_b','kr_c','kr_d','kr_e','kr_f','kr_g','kr_h','kr_o')
+    LP=dict(kr_a=.70,kr_b=.55,kr_c=.95,kr_d=.60,kr_e=.95,kr_f=.80,kr_g=1.,kr_h=.75,kr_o=.9,us_a=.45,us_b=.6,us_c=0) # 입술 두께를 줄이는 정도
+    NW=dict(kr_a=.55,kr_b=.15,kr_c=.25,kr_d=.35,kr_e=.45,kr_f=.65,kr_g=.15,kr_h=.20,kr_o=.3,us_a=.25,us_b=.1) # 콧방울과 코끝을 좁히는 정도
+    # 입술을 얇게, 코끝과 콧방울을 덜 뭉툭하게, 콧대를 조금 세우고 눈두덩을 살짝 도톰하게
+    ANG=lambda n:([] if n in('kr_g','kr_o') else [('mouth/mouth-angles-up',.22)]+E('corner1-up',.10))+([('mouth/mouth-upperlip-volume-decr',1.05*LP[n]),('mouth/mouth-lowerlip-volume-decr',.70*LP[n]),('mouth/mouth-upperlip-height-decr',1.0*LP[n]),('mouth/mouth-lowerlip-height-decr',.55*LP[n]),('mouth/mouth-scale-depth-decr',.55*LP[n]),('mouth/mouth-scale-vert-decr',.28*LP[n]),('mouth/mouth-upperlip-middle-up',-.0*LP[n])] if n in LP else [])+([('nose/nose-point-width-decr',.80*NW[n]),('nose/nose-volume-decr',.55*NW[n]),('nose/nose-width3-decr',.45*NW[n]),('nose/nose-width2-decr',.25+.35*NW[n]),('nose/nose-width1-decr',.20+.25*NW[n]),('nose/nose-nostrils-width-decr',.35*NW[n])] if n in NW else [])+([('nose/nose-greek-incr',.18),('mouth/mouth-philtrum-volume-incr',.25)]+E('height2-decr',.10)+E('height1-decr',.12)+E('eyefold-convex',.18) if n in MEN else [])
     for nme,mods in HEADS:
         v=human(mods+ANG(nme));jh=joint(v,'head____head');hs=S*(1.0 if nme!='kr_k' else 1.12)
         if nme in('kr_w','kr_x','kr_p'):hs*=1.03

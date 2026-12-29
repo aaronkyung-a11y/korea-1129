@@ -1,5 +1,5 @@
 /* ───────── 장(章) 공통 도구 ───────── */
-const CH=[],THUMB=[],NCH=7;/* 본편은 앞의 일곱, 그 뒤는 작은 전투(ex) */
+const CH=[],THUMB=[];
 const pd=(x,z,L)=>{let b=1e9;for(let i=0;i<L.length-1;i++){const[ax,az]=L[i],[bx,bz]=L[i+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)),q=hyp(x-ax-dx*t,z-az-dz*t);if(q<b)b=q}return b};
 const cut=(d,dep=1.08,par=.12,w=.72)=>d>4?0:-dep*(1-smooth(w,w+.62,d))+par*Math.exp(-(d-2)*(d-2)*3.2);
 /* 참호 위의 한 자리 (이름 없는 병사가 설 곳) */
@@ -93,7 +93,7 @@ CH.push({ty:['rok','hakdo','rokbar','rok2','porter','kpa','kpah','kpas'],t:'주�
  out:['328고지의 주인은 열이틀 동안 열다섯 번 바뀌었다.','지게를 지고 내려가는 할아버지께\n수첩을 맡겼다.','부산 가는 사람이 있거든 전해 주십시오.'],
  amb(){A.loop('wind',.22)},bounds:[-98,98,-26,76],
  build(){sky_({img:'belf',ik:.62,is:.80,it:'#d6dcea',ib:'#ffe2c4',top:'#3a4a68',hor:'#c08a60',glow:'#ffa45c',glowK:1,cloud:'#8f7470',cov:.55,sun:[-.75,.2,.3],sunC:'#ffd2a6',sunI:2.1,amb:'#8c9ab4',gnd:'#4c4438',ambI:.75,fog:'#86746a',fogSun:'#d29a6c',fogD:.0062,fogY:8,fogK:.02,exp:.95,sat:.78,con:1.08,envI:.45,bloom:.6,rays:.8});
-  const d1=C('#7a5f43'),d2=C('#5d5138'),gr=C('#59603a');W.dust=[.45,.35,.25];W.stepSnd='step';W.terrain({w:236,d:196,cell:.95,h,gl:['drt','grs','wal','ash'],scat:[420,1.1],air:{dust:.5},alt:(x,z)=>smooth(.6,.8,fbm(x*.21+5,z*.21,3)),col:(x,z,y,s)=>{const n=fbm(x*.13,z*.13,4),d=Math.min(pd(x,z,TR1),pd(x,z,TR2),pd(x,z,TR3));let c=mix3(d1,gr,smooth(.4,.62,n)*(z>14?.95:.45));c=mix3(c,d2,smooth(.5,.8,fbm(x*.5,z*.5,2)));if(d<3)c=mix3(C('#836a4c'),c,smooth(1.4,3,d));return mix3(c,C('#6f5a43'),clamp(s*1.6))}});
+  const d1=C('#75634d'),d2=C('#5b5240'),gr=C('#59603a');W.dust=[.45,.35,.25];W.stepSnd='step';W.terrain({w:236,d:196,cell:.95,h,gl:['drt','grs','wal','ash'],scat:[420,1.1],air:{dust:.5},alt:(x,z)=>smooth(.6,.8,fbm(x*.21+5,z*.21,3)),col:(x,z,y,s)=>{const n=fbm(x*.13,z*.13,4),d=Math.min(pd(x,z,TR1),pd(x,z,TR2),pd(x,z,TR3));let c=mix3(d1,gr,smooth(.4,.62,n)*(z>14?.95:.45));c=mix3(c,d2,smooth(.5,.8,fbm(x*.5,z*.5,2)));if(d<3)c=mix3(C('#836a4c'),c,smooth(1.4,3,d));return mix3(c,C('#6f5a43'),clamp(s*1.6))}});
   planks(TR1);planks(TR3);planks(TR2,{gap:.4});bagsOn(TR1,x=>x<-31);bagsOn(TR3,()=>true);for(const[x,z,l,r]of[[-25,5.2,2.8,-.38],[-14.6,3.8,3.3,.22],[-4,3.6,3.3,-.29],[6,3.4,2.8,.24],[15.6,2.8,3.3,-.37]])PR.bags(x,z,l,r,3);
   grass(5600,-112,112,16,92,1,C('#6b7038'),(x,z)=>pd(x,z,TR2)>1.6);grass(2000,-112,112,-74,0,.8,C('#6d6a3c'));for(let i=0;i<78;i++){const x=R(-112,112),z=R(22,90);if(Math.abs(x+3)>5)PR.pine(x,z,R(.8,1.25))}for(let i=0;i<76;i++){const x=R(-112,112),z=R(-80,20);if(Math.min(pd(x,z,TR1),pd(x,z,TR2),pd(x,z,TR3))>3&&hyp(x-PK[0],z-PK[1])>9)PR.stump(x,z,R(1.2,3.6))}for(let i=0;i<92;i++){const x=R(-110,110),z=R(-80,2);if(Math.min(pd(x,z,TR1),pd(x,z,TR3))>3.5&&hyp(x-PK[0],z-PK[1])>8)PR.rock(x,z,R(.35,1.25))}
   PR.wire(-16,-9,24,.1);PR.wire(12,-11,22,-.12);PR.wire(-44,-9,26,.06);PR.wire(-76,-10,28,-.05);PR.wire(68,-10,26,.08);PR.wire(94,-9,20,0);PR.tent(-16,34,.2);PR.tent(-30,38,-.2);PR.tent(12,40,.1);for(let i=0;i<54;i++){const x=R(-100,100),z=R(-60,-2);if(Math.min(pd(x,z,TR1),pd(x,z,TR3))>4)W.crater(x,z,R(1.2,2.6),R(.35,.8))}

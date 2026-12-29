@@ -44,7 +44,7 @@ const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,eyeH:1.62,dead:false,sh
     const eh=this.mount?this.mount.eh||1.35:this.lock?.eh||(this.cr?1.06:1.62);this.eyeH=damp(this.eyeH,eh,9,dt);/* 앉고 일어설 때 총도 함께 출렁인다 */this.sd=damp(this.sd||0,eh-this.eyeH,13,dt);
     this.weapon(dt);this.camera(dt)},
   camera(dt){const v=clamp(hyp(this.vx,this.vz)/6),b=this.bob*TAU,sh=this.shake*this.shake,t=U.uTime.value;const j=(a)=>(Math.sin(t*47+a)+Math.sin(t*71+a*2.3))*.5*sh;
-    if(Lv.camF){Lv.camF(cam,dt);cam.position.x+=j(1)*.1;cam.position.y+=j(2)*.1}else{cam.position.set(this.x+Math.cos(this.yaw)*Math.sin(b)*.03*v+j(1)*.12,this.y+this.eyeH+(this.sw||0)-(this.dy||0)+Math.abs(Math.sin(b))*.055*v*(1-this.ads*.8)+j(2)*.12-this.vmk*.14,this.z-Math.sin(this.yaw)*Math.sin(b)*.03*v+j(3)*.1);
+    if(Lv.camF){cam.fd=0;Lv.camF(cam,dt);cam.position.x+=j(1)*.1;cam.position.y+=j(2)*.1}else{cam.position.set(this.x+Math.cos(this.yaw)*Math.sin(b)*.03*v+j(1)*.12,this.y+this.eyeH+(this.sw||0)-(this.dy||0)+Math.abs(Math.sin(b))*.055*v*(1-this.ads*.8)+j(2)*.12-this.vmk*.14,this.z-Math.sin(this.yaw)*Math.sin(b)*.03*v+j(3)*.1);
       cam.rotation.set(clamp(this.pitch+this.rk+j(4)*.03,-1.5,1.5),this.yaw+this.ry+j(5)*.03,Math.sin(b)*.006*v+j(6)*.05+(this.dead?Math.min(.9,this.dT*1.5):0)+(this.lock?.roll?.()||0))}
     this.rk=damp(this.rk,0,this.W?.auto?7:9,dt);this.ry=damp(this.ry,0,8,dt);this.vmk=damp(this.vmk,0,9,dt);
     const d=this.W,z=Lv.camF?Lv.fov||60:this.mount?.type==='at'?lerp(run_fov(this,dt),lerp(50,24,this.az=damp(this.az||0,IN.ads?1:0,9,dt)),this.ads):lerp(run_fov(this,dt),d&&d.zoom||50,this.ads);if(Math.abs(cam.fov-z)>.01){cam.fov=z;cam.updateProjectionMatrix()}},
