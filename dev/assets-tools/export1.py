@@ -27,10 +27,14 @@ EXP=[LR('mouthLowerDown',.75)+LR('mouthUpperUp',.45),
  LR('browDown',1.1)+LR('eyeSquint',.60)+LR('noseSneer',.55)+LR('mouthPress',.45)+LR('cheekSquint',.4),
  LR('mouthSmile',.85)+LR('cheekSquint',.7)+LR('eyeSquint',.30)+LR('mouthDimple',.3),
  [('browInnerUp',.9),('mouthShrugLower',.35)]+LR('browDown',.35)+LR('mouthFrown',.85)+LR('eyeSquint',.35)]
+# 입 자리: 두 입술이 맞닿는 곳에서 잰다(얼굴마다 다르다)
+_up=sum(unit(n) for n in('mouthUpperUpLeft','mouthUpperUpRight'))[H['hv']];_U=np.where((abs(avg[:,0])<.004)&(H['hk']==0)&(avg[:,2]>.08)&(_up[:,1]>.02))[0]
+def mouthp(n):
+    P=H[n][_U];u=P[np.argmin(P[:,1])];return [0.,round(float(u[1])-.0075,5),round(float(u[2])+.0009,5)]
 HV_=H['hv'];n0_=nrm(avg,tri,HV_);XV={}
 for i_,L_ in enumerate(EXP):
     d=sum(unit(n)*w for n,w in L_)[HV_]*S;XV[f'x{i_}']=(d,nrm(avg+d,tri,HV_)-n0_);print('표정',i_,'가장 큰 움직임(mm)',(np.linalg.norm(d,axis=1).max()*1000).round(1))
-add('head',H['uv'],tri,H['w'],{**{n:(H[n],nrm(H[n],tri,H['hv'])) for n in names},**XV},[3400,1300,280,90],.55,dict(names=names,eye=eye.round(5).tolist(),mouth=[H[n][MI].round(5).tolist() for n in names]),.45)
+add('head',H['uv'],tri,H['w'],{**{n:(H[n],nrm(H[n],tri,H['hv'])) for n in names},**XV},[5600,1500,280,90],.55,dict(names=names,eye=eye.round(5).tolist(),mouth=[mouthp(n) for n in names]),.45)
 cl=lambda u:np.c_[u[:,0],1-u[:,1]]
 DR=np.load('work/drape.npz');Z=dict(Z)
 for k,d in(('m','field'),('p','quilt'),('f','field')):

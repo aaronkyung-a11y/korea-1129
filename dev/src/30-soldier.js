@@ -33,7 +33,7 @@ const TYPES={
 };
 for(const k in TYPES){const o=TYPES[k];o.k=k;o.faces=o.faces||FACE[o.us?'us':'kr']}
 const bodyMat=mat('body',{map:T.body,normalMap:T.bodyN,roughness:1,alphaTest:.4});bodyMat.normalScale.set(1,-1);
-const skinCache={},bodyG=(t,L,f)=>{const d=f===10,k=t+(d?'d':'')+L;return skinCache[k]||(skinCache[k]=bodyGeo(d?{...TYPES[t],skinK:[.34,.24,.21]}:TYPES[t],L).done())};
+const skinCache={},bodyG=(t,L,f)=>{const o_=TYPES[t],d=f===10,g=(f===13||f===14)&&!o_.hairC&&(o_.hat==='none'||o_.hat==='bun'),k=t+(d?'d':g?'g':'')+L;/* 노인 얼굴에는 센 머리 */return skinCache[k]||(skinCache[k]=bodyGeo(d?{...o_,skinK:[.34,.24,.21]}:g?{...o_,hairC:C('#b0aba2')}:o_,L).done())};
 /* 군중용: 머리까지 한 덩어리. 얼굴 그림은 0번 칸에 두고 사람마다 칸을 옮긴다 */
 const crowdGeo=(t,L)=>{const S=bodyGeo(TYPES[t],L);headPart(S,TYPES[t].faces[0],0,TYPES[t].hat);return S.done()};
 /* 총 자세: 가슴 기준 [x,y,z, 피치,요,롤] */

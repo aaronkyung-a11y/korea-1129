@@ -73,3 +73,31 @@ function reloadAnim(P_,q,d,g,w){const m=g.meta,vm=d.vm==='garandB'?'garand':d.vm
   O.bz=gB;
   const r=c.r;ev(0,.01,0,()=>A.hand('han',1.4,{r}));ev(1,.13,.012,()=>{A.hand('mout',1.9,{r,duck:.62,hold:.3});kick(.04,-.002)});ev(2,.265,0,()=>A.hand('pou',2.2,{r}));ev(3,.548,.122/r,()=>A.hand('min',1.4,{r,duck:.5,at:.09,hold:.22}));ev(4,.55,0,()=>kick(.30,-.014));ev(5,.65,.012,()=>{A.hand('tap',1.4,{r,duck:.6})});ev(6,.65,0,()=>kick(.20,-.009));ev(7,.785,.072/r,()=>A.hand(c.bb,1.1,{r,duck:.62,hold:.1}));ev(8,.818,.03/r,()=>A.hand(c.bf,1.35,{r,duck:.5,hold:.24}));ev(9,.82,0,()=>kick(.26,.014));ev(10,.93,0,()=>A.hand('han',.7,{r}));
   return O}
+
+/* ───────── 총 바꾸기: 들고 있던 총을 왼쪽 아래로 눕혀 메고, 다음 총을 오른쪽 아래에서 총구를 세운 채 끌어올린다 ─────────
+   왼손은 먼저 떨어졌다가 나중에 앞손잡이를 받쳐 쥔다. 새로 얻은 총은 노리쇠를 한 번 당긴다. */
+const DRAW={garand:{t:.90,r:1},carbine:{t:.78,r:1.12,tap:1},thomp:{t:.90,r:.96,tap:1},bar:{t:1.10,r:.86,sag:1.6},zooka:{t:1.22,r:.8,sag:1.4,k:.7}},SW0=.42,Q0=.655;
+/* 자리표: 때, x,y,z, 끄덕임, 돌림, 기울임. 사이는 매끄러운 곡선으로 잇는다 */
+const SWO=[[0,0,0,0,0,0,0],[.22,.004,.022,.016,.10,.09,-.12],[.56,-.050,-.010,.050,.40,.42,-.58],[1,.05,-.54,.15,.98,.30,-.80]],
+ SWI=[[0,.15,-.54,.13,1.08,-.10,-.78],[.27,.000,-.105,.035,.55,.46,-.66],[.50,-.045,-.030,-.005,.21,.44,-.44],[.74,.002,-.020,-.014,-.075,.015,.06],[1,0,0,0,0,0,0]],
+ swKey=(K,u)=>{let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[i],b=K[i+1],p=K[i-1]||a,n=K[i+2]||b,h=b[0]-a[0],t=clamp((u-a[0])/h),r=[];for(let j=1;j<7;j++){const m0=i?(b[j]-p[j])/(b[0]-p[0])*h:0,m1=K[i+2]?(n[j]-a[j])/(n[0]-a[0])*h:0,t2=t*t,t3=t2*t;r.push((2*t3-3*t2+1)*a[j]+(t3-2*t2+t)*m0+(3*t2-2*t3)*b[j]+(t3-t2)*m1)}return r};
+const vmOf=d=>d.vm==='garandB'?'garand':d.vm;
+function swapStart(P_,out,fresh){P_.st='swap';P_.stT=0;P_.stD=1;P_.sb=0;P_.rs=0;P_.so=out?SW0:0;P_.fresh=!!fresh;P_.swd=!out;IN.ads=false;A.hand('han',out?1.3:.8);if(out)A.hand('gcl',1.5,{r:.9,at:.05})}
+/* 돌려주는 값: 총을 옮길 몫과 왼손의 자리. 끝나면 done */
+function swapAnim(P_,dt,w){let t=P_.st_=(P_.stT*P_.stD);const O={x:0,y:0,z:0,rx:0,ry:0,rz:0,L:0,ph:0};
+  if(!P_.swd){const u=clamp(t/SW0);if(u<1){[O.x,O.y,O.z,O.rx,O.ry,O.rz]=swKey(SWO,u);O.L=1-smooth(.16,.72,u);return O}
+    P_.swd=true;if(P_.nx!==undefined){P_.cur=P_.nx;P_.nx=undefined}P_.show();A.hand('pou',1.4,{r:1.08});return null}
+  const d=P_.W,D=DRAW[vmOf(d)]||DRAW.garand,c=RLD[vmOf(d)],u=(t-P_.so)/D.t,sag=D.sag||1,ev=(i,x,f)=>{if(u>=x&&!(P_.sb&1<<i)){P_.sb|=1<<i;f()}};O.ph=1;O.fresh=P_.fresh&&(c.bolt||c.lb)&&w.mag>0;
+  [O.x,O.y,O.z,O.rx,O.ry,O.rz]=swKey(SWI,Math.min(u,1));{/* 무거운 총은 처졌다가 올라온다 */const o=Math.sin(PI*clamp((u-.45)/.5));O.y-=.022*o*(sag-1);O.rx-=.05*o*(sag-1);if(D.k){O.ry*=D.k;O.rz*=D.k}if(D.tap||O.fresh){const h=smooth(.18,.40,u)*(1-(O.fresh?0:smooth(.52,.74,u)));O.y+=.065*h;O.x-=.012*h;O.rx+=.10*h}}
+  O.L=O.fresh?0:smooth(D.tap?.54:.24,D.tap?.76:.50,u);O.T=D.tap||O.fresh?smooth(.16,.45,u):0;/* 탄창 밑을 손바닥으로 친다 */O.hit=Math.sin(PI*clamp((u-.40)/.12));
+  ev(0,.10,()=>A.hand('gcl',1.7,{r:D.r}));if(D.tap||O.fresh)ev(1,.45,()=>{P_.rk-=.006;A.hand('tap',1.15,{r:D.r*1.05,duck:.7});P_.vmk=Math.max(P_.vmk,.10);P_.rk-=.004});
+  ev(2,D.tap?.74:.50,()=>{if(!O.fresh){A.hand('han',1.25,{r:D.r});P_.vmk=Math.max(P_.vmk,.12*sag);P_.rk+=.005*sag}});if(!D.tap&&!O.fresh)ev(3,.70,()=>A.hand(vmOf(d)==='zooka'?'zlo':'aca',.55,{r:1.5}));
+  if(O.fresh){const q=Q0+(t-P_.so-D.t*.55)/d.rel*.86;if(q>Q0){if(!(P_.sb&1<<8)){P_.sb|=1<<8;P_.rs=127}O.q=q}if(q>=1)O.done=true}
+  else{if(u>=1)O.done=true;/* 거의 다 올라왔으면 바로 쏠 수 있다 */if(u>.76&&(IN.fire||IN.ads||IN.reload||IN.melee||IN.nade))O.done=true}
+  return O}
+const _b1=new V3(),_b2=new V3(),_b3=new V3(),_bq=new Q4();
+function swapHands(P_,O,g,d){const H=vhands(),HL=g.meta.H?.fpL;if(!HL)return;RP.copy(g.position);RQ.copy(g.quaternion);elbow(.85);if(g.handL)g.handL.visible=false;H.R.hide();
+  const c=RLD[vmOf(d)],inv=RQ2.copy(RQ).invert(),B=_b1.set(-.20,-.58,-.10).sub(RP).applyQuaternion(inv);let a=O.L;
+  if(!O.ph||!O.T){H.L.shape('o','p',smooth(.35,1,a));_b2.lerpVectors(B,HL.w,a);_b2.addScaledVector(_b3.set(-.05,-.03,0),Math.sin(PI*a));_bq.copy(HL.q);H.L.put(g,_b2,_bq,_b3.copy(HL.el));return}
+  const T=c.tap||c.mag;if(a<=0){const k=O.T;H.L.shape('o',T.p,k);_b2.lerpVectors(B,T.w,k);_b2.y-=.05*Math.sin(PI*k)-.016*(O.hit||0);H.L.put(g,_b2,_bq.copy(T.q),_b3.copy(T.el))}
+  else{H.L.shape(T.p,'p',a);_b2.lerpVectors(T.w,HL.w,a);_b2.x-=.035*Math.sin(PI*a);_bq.slerpQuaternions(T.q,HL.q,a);H.L.put(g,_b2,_bq,_b3.lerpVectors(T.el,HL.el,a))}}

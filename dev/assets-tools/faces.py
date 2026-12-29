@@ -44,6 +44,7 @@ SP=dict(
  kr_p=dict(s={'old_asian_female':1},brow='004',bk=.6,beard=0,dirt=.12,tone=[.92,.90,.88],seed=15,grey=.75,lip=.5),
  kr_k=dict(s={'young_asian_female':1},brow='009',bk=.75,beard=0,dirt=.35,tone=[1.0,.95,.90],seed=16,lip=.6),
 )
+MENF=('kr_a','kr_b','kr_c','kr_d','kr_e','kr_f','kr_g','kr_h','us_a','us_b','us_c')
 AGE={'kr_c': 0.35, 'kr_e': 0.75, 'kr_g': 0.95, 'kr_h': 0.3, 'us_b': 0.7, 'kr_o': 1.1, 'kr_p': 1.0, 'kr_x': 0.7, 'kr_f': 0.15, 'us_a': 0.15}
 MEAN=np.array([.50,.335,.235]) # 목표 평균(선형) 황인종 볼 색
 def pts(prox,nme,tex,k=60000,seed=0):
@@ -120,7 +121,8 @@ for hi,nme in enumerate(names):
     
     hm=np.clip(hm,0,1);hd=np.clip(ss(.12,.80,hm+(ST*.13+G1*.07)*np.clip(hm*(1.15-hm)*3.6,0,1)),0,1)*np.clip(.955+.03*ST,0,.99)
     # 뒷덜미와 귀 뒤: 바리캉으로 밀어 올린 머리. 아래로 갈수록 살이 비친다
-    if hst=='short':fd=np.clip(ss(-.030,.050,y+.006*np.sin(x*70))*1.04+.05*G1*ss(-.030,.0,y),0,1)**1.15;bz=ss(-.004,-.020,z);hd=hd*(1-bz*(1-fd))*(1-ss(.026,.018,z)*ss(.010,-.010,y)*(1-fd))
+    if hst=='short':fd=np.clip(ss(-.036,.026,y+.006*np.sin(x*70))*1.04+.05*G1*ss(-.030,.0,y),0,1)**1.15;bz=ss(-.004,-.020,z);hd=hd*(1-bz*(1-fd))*(1-ss(.026,.018,z)*ss(.010,-.010,y)*(1-fd))
+    if hst=='short':sb=ss(-.006,.004,z)*(ax>.045);f2=np.clip(ss(.006,.050,y)*1.12+.26*G1*(1-ss(.020,.060,y))*ss(-.004,.012,y),0,1);hd=hd*(1-sb*(1-f2))
     hc=np.array(sp.get('hair',[.014,.011,.010]))*(1-sp.get('grey',0))+np.array([.30,.29,.28])*sp.get('grey',0)
     col=col*(1-hd[:,None])+hc*np.clip(.82+.24*ST+.12*G1,.30,1.7)[:,None]*hd[:,None];lum=col.mean(1)
     # 입술: 사진의 빛깔을 살리되 붉은 기와 위아래 밝기 차를 눅인다
@@ -128,7 +130,7 @@ for hi,nme in enumerate(names):
     k=(LIPH*(1-LIPU))[:,None]*.85;ls=np.clip(bare.mean(1)/cb.mean(),.55,1.15)[:,None]**.5;col=col*(1-k)+cb*np.array([.93,.95,.95])*ls*k
     k=lk[:,None]*.80;col=col*(1-k)+tgt*lr[:,None]*(1+.05*G1[:,None]*0)*k
     # 색조·핏기·얼룩
-    col*=np.array(sp['tone'])*(np.array([.96,.875,.79]) if nme in('kr_a','kr_b','kr_c','kr_d','kr_e','kr_f','kr_h','us_a','us_b') else np.array([1.02,.97,.92]) if nme!='us_c' else 1.);rosy=np.exp(-(((ax-.045)/.022)**2+((y-.018)/.02)**2))+.8*np.exp(-((ax/.014)**2+((y-.022)/.014)**2))
+    col*=np.array(sp['tone'])*(np.array([.96,.875,.79]) if nme in('kr_a','kr_b','kr_c','kr_d','kr_e','kr_f','kr_h','us_a','us_b') else np.array([1.02,.97,.92]) if nme!='us_c' else 1.);rosy=np.exp(-(((ax-.045)/.022)**2+((y-.018)/.02)**2))+.35*np.exp(-((ax/.014)**2+((y-.018)/.012)**2))
     col*=1+np.array([.055,-.028,-.035])*(rosy*(.5+n1))[:,None];col*=(1+.07*(n2-.5)+.08*(n1-.5))[:,None]
     if sp.get('freck'):
         g=np.random.default_rng(sd);
@@ -141,14 +143,21 @@ for hi,nme in enumerate(names):
     b=sp['beard']
     if b:
         jaw=(kind==0)*(ss(.012,-.012,y+.35*np.clip(ax-.035,0,1))*ss(-.03,.0,z))*(1-.0*x);jaw=np.maximum(jaw,(kind==0)*np.exp(-((ax/.026)**2)**2)*np.exp(-((y-.0085)/.007)**2)*(z>.07));jaw*=1-lk/.80*.95 if sp.get('lip',.80) else 1
-        jaw*=1-.85*LIPU;jaw=np.where(kind==1,ss(-.055,-.02,y)*(z>0)*.6,jaw);jaw*=np.clip(.72+.55*(n2-.5)+.35*(n1-.5)*2,.2,1.1)
+        jaw*=1-.85*LIPU;jaw*=ss(-.076,-.066,y+.25*np.clip(z-.05,0,1));jaw=np.where(kind==1,ss(-.055,-.02,y)*(z>0)*.6,jaw);jaw*=np.clip(.72+.55*(n2-.5)+.35*(n1-.5)*2,.2,1.1)
         # 살갗 아래 푸르스름한 뿌리와, 텍셀만 한 짧은 털
         k=np.clip(jaw*b,0,1);col=col*(1-k[:,None]*np.array([.40,.33,.27])*.80);dt=np.clip(ss(.55,2.1,G1)*1.05+ss(.9,2.2,G2)*.25,0,1)*np.clip(jaw*(b*1.15+.05),0,.9);col=col*(1-dt[:,None]*np.array([.70,.68,.64]))
+    # v1.1 살빛의 결: 눈두덩은 거뭇하고, 볼·코·귀는 붉고, 실핏줄과 햇볕 얼룩이 있다
+    man=nme in MENF;mk=1. if man else .45;ec=Z[nme+'_eye'];yw=P[:,1];fr0=(kind==0)&(z>.02)
+    sock=np.exp(-((ax-ec[0]*.93)/.020)**2-((yw-ec[1]-.004)/.0135)**2)*fr0;bag=np.exp(-((ax-ec[0]*.95)/.015)**2-((yw-ec[1]+.0185)/.0060)**2)*fr0;inn=np.exp(-((ax-.0135)/.0065)**2-((yw-ec[1]-.001)/.011)**2)*fr0
+    col*=1-mk*(sock*.24+bag*.17+inn*.18)[:,None]*np.array([.80,1.0,.93])
+    n4=fbm2(N,48,4,sd+130)[ys,xs];n5=fbm2(N,11,4,sd+131)[ys,xs];red=(np.exp(-((ax-.043)/.021)**2-((y-.020)/.019)**2)*.8+.38*np.exp(-(ax/.015)**2-((y-.016)/.009)**2)+.7*np.exp(-((ax-.004)/.012)**2-((y+.052)/.012)**2))*fr0+.9*earz
+    red=red*(.35+1.3*np.clip(n5-.15,0,1));col*=1+mk*red[:,None]*np.array([.05,-.135,-.115]);rid=np.exp(-((n4-.5)/.016)**2)*np.clip(red,0,1);col*=1-mk*rid[:,None]*np.array([.02,.13,.10])
+    n6=fbm2(N,20,5,sd+132)[ys,xs];col*=1-(mk*fr0*ss(.50,.74,n6)*(.45+.55*ss(.0,.03,y)))[:,None]*np.array([.09,.15,.18]);col*=(1+fr0*(.16*(n4-.5)+.10*(n6-.5)))[:,None]
     # 눈썹과 속눈썹
-    ec=Z[nme+'_eye'];hb=hc*1.25+.004;bw=BROW[nme];sc_=1000/(1.0 if nme!='kr_k' else 1.0)
+    ec=Z[nme+'_eye'];hb=hc*1.25+.004;bw=BROW[nme];bw=(bw[0]*1.10,bw[1]*.5-.42,bw[2]*.92,bw[3]-.2,bw[4]*.6+.22) if nme[:4] in MENF else bw;sc_=1000/(1.0 if nme!='kr_k' else 1.0)
     for sg_ in(1,-1):
         near=np.where((kind==0)&(y>.045)&(y<.105)&(z>.035)&(ax<.075)&(x*sg_>-.004))[0];art=browart(sd*10+sg_,bw[0]*(1+.04*sg_),bw[1],bw[2],bw[3],bw[4]);fa,sh=browat(art,(x[near]*sg_-ec[0])*sc_,(P[near,1]-ec[1])*sc_)
-        k=np.clip(sh*.26*sp['bk'],0,.6);col[near]=col[near]*(1-k[:,None]*np.array([.80,.86,.88]));k=np.clip(fa*1.05*min(1.12,sp['bk']),0,.94);col[near]=col[near]*(1-k[:,None])+hb*k[:,None]
+        k=np.clip(sh*.26*sp['bk'],0,.6);col[near]=col[near]*(1-k[:,None]*np.array([.80,.86,.88]));k=np.clip(fa*1.05*min(1.12,sp['bk'])*(.80+.12*G2[near]),0,.86 if man else .94);col[near]=col[near]*(1-k[:,None])+hb*k[:,None]
     ec=Z[nme+'_eye'];q=np.c_[ax-ec[0],P[:,1]-ec[1],P[:,2]-ec[2]];dr=np.linalg.norm(q,axis=1)
     lp,la=pts('eyelashes_eyelashes02',nme,'eyelashes_eyelashes02.png',40000);T2=cKDTree(lp);nr=np.where((kind==0)&(dr<.034)&(z>.05))[0];dd,ii=T2.query(P[nr],k=3)
     up=P[nr,1]>ec[1]-.001;k=np.exp(-(dd.min(1)/np.where(up,.0009,.00055))**2)*np.where(up,.86,.30);col[nr]=col[nr]*(1-k[:,None])+np.array([.012,.009,.008])*k[:,None]
@@ -157,20 +166,27 @@ for hi,nme in enumerate(names):
     # 음영: 턱 밑, 귀 뒤, 콧방울
     ao=np.ones(len(P));lb=np.zeros((N,N),np.float32);lb[ys,xs]=col.mean(1);lb,_=dilate(lb,ID>=0,26);cv_=(lb-cv2.GaussianBlur(lb,(0,0),18))[ys,xs]/(np.median(lb[ys,xs])+1e-4);col*=(1+np.clip(cv_*.8,-.20,.13)*(kind==0)*(1-hm))[:,None];sun=(kind==0)*(ss(.03,.10,y)*.5+.5*ss(.05,.09,z));col*=1-np.array([.05,.13,.17])*(sun*.8)[:,None];ao*=1-.20*np.exp(-((dr/ (ec[3]*1.75))**4))*(y>ec[1]+ec[3]*.35)*(kind==0);ao*=1-.20*np.exp(-((ax-.030-.28*np.clip(.012-y,-.02,.05))/.004)**2)*ss(-.022,-.004,y)*ss(.028,.014,y)*(z>.05);ao*=1-.42*np.exp(-((ax-.0085)/.0045)**2-((y-.0135)/.0032)**2)*(z>.08);ao*=np.where(kind==1,.62+.38*ss(-.012,-.07,y)*1.0,1);ao*=1-.30*ss(-.028,-.045,y)*(kind==0)*ss(.085,.03,z);col*=ao[:,None]
     # 나이 든 주름: 이마 가로줄, 눈가, 팔자, 미간
-    ag=AGE.get(nme,0);wrk=np.zeros(len(P))
+    ag=max(AGE.get(nme,0),{'kr_d':.22,'us_c':.35}.get(nme,.48) if man else 0);wrk=np.zeros(len(P));wbr=np.zeros(len(P))
     if ag:
         fr=(kind==0)&(z>.03)
         for i,yy in enumerate((.083,.0905,.0985)):wrk+=fr*np.exp(-((y-yy-.0022*np.sin(x*55+sd+i*2)-.0010*np.sin(x*140+i))/.00085)**2)*ss(.052,.030,ax+.006*np.sin(i*3+sd))*(.8-.15*i)
         for i in range(4):
             a_=.55-.38*i;ex=ax-(ec[0]+ec[3]*1.25);ey=y-(ec[1]-J[1])+.001;u_=ex*np.cos(a_)+ey*np.sin(a_);v_=-ex*np.sin(a_)+ey*np.cos(a_);wrk+=fr*.75*np.exp(-(v_/.0007)**2)*ss(-.001,.003,u_)*ss(.017,.008,u_)
-        cx=.0245+.30*np.clip(.012-y,-.02,.045);wrk+=fr*1.15*np.exp(-((ax-cx)/.0013)**2)*ss(-.030,-.014,y)*ss(.020,.008,y)
+        cx=.0245+.30*np.clip(.012-y,-.02,.045);wrk+=fr*(.62 if man and AGE.get(nme,0)<.5 else 1.0)*np.exp(-((ax-cx)/.0017)**2)*ss(-.030,-.010,y)*ss(.020,.008,y)
         wrk+=fr*.8*np.exp(-((ax-.0065)/.0008)**2)*ss(.057,.064,y)*ss(.080,.072,y)
         wrk+=fr*.5*np.exp(-((dr-ec[3]*1.62)/.0009)**2)*(y<ec[1]-J[1]-.006)
-        wrk*=ag;col*=1-np.clip(wrk,0,1.2)[:,None]*np.array([.13,.18,.20])
+        wrk*=ag;wb=np.zeros((N,N),np.float32);wb[ys,xs]=wrk;wb=cv2.GaussianBlur(wb,(0,0),5.5);wbr=np.clip(wb[ys,xs]*1.9,0,1.1);col*=1-np.clip(wrk,0,1.2)[:,None]*np.array([.15,.21,.23]);col*=1-wbr[:,None]*np.array([.14,.19,.20])
     # 때와 그을음, 땀
-    dk=sp['dirt']*.55
+    dk=sp['dirt']*(.80 if man else .5)
     if dk:
         m=ss(.46,.86,n1*.75+n2*.35+.05*(ax>.03))*(1-hm)*dk*.72;m=np.maximum(m,dk*.30*ss(.48,.76,fbm2(N,14,4,sd+300)[ys,xs])*(ax>.02));m*=1-.7*np.exp(-(dr/.02)**2);mud=np.array([.115,.085,.058]);col=col*(1-m[:,None]*.62)+mud*m[:,None]*.62*(.7+.6*n3[:,None])
+        if man:
+            g=np.random.default_rng(sd+70);sm=np.zeros(len(P));sf=streak(sd+71,2.6,40)[ys,xs]
+            for _ in range(int(3+4*sp['dirt'])):
+                sx=g.choice([-1,1])*g.uniform(.012,.062);sy=g.choice([g.uniform(-.055,-.01),g.uniform(.0,.034),g.uniform(.074,.098)]);an=g.normal(0,.7);u_=(x-sx)*np.cos(an)+(y-sy)*np.sin(an);v_=-(x-sx)*np.sin(an)+(y-sy)*np.cos(an);sm+=np.exp(-(u_/g.uniform(.010,.022))**2-(v_/g.uniform(.003,.0075))**2)*g.uniform(.4,1)
+            sm=np.clip(sm*(.42+1.3*np.clip(n6-.18,0,1))+sm*.13*sf,0,1)*fr0*(1-hm)*sp['dirt']*.95;sm*=1-.9*np.exp(-(dr/.018)**2);sm*=1-.75*LIPU;m=np.maximum(m,sm*.8);col=col*(1-sm[:,None]*.66)+np.array([.040,.032,.026])*sm[:,None]*.66
+            # 골과 모공에 낀 때
+            col*=1-(np.clip(wrk+wbr*.4,0,1)*sp['dirt'])[:,None]*np.array([.16,.18,.18])
     im=np.zeros((N,N,3),np.float32);im[ys,xs]=col;ms=ID>=0
     im,_=dilate(im,ms,26);im[im.sum(2)==0]=np.median(col[cheek],0)
     mo=np.zeros((N,N),np.float32);k2=kind==2;pass
@@ -179,12 +195,16 @@ for hi,nme in enumerate(names):
     cxy=(.29*1024,.71*1024);R_=.315*1024;yy,xx=np.mgrid[0:ew,0:ew];xx=(xx+.5)/ew*2-1;yy=(yy+.5)/ew*2-1;r0=np.hypot(xx,yy);q_=np.minimum(r0,.70)/np.maximum(r0,1e-6);e=cv2.remap(lin(eye).astype(np.float32),(cxy[0]+xx*q_*R_).astype(np.float32),(cxy[1]+yy*q_*R_).astype(np.float32),cv2.INTER_LINEAR)
     rr=np.hypot(xx,yy)
     if sp.get('eye','brown')!='blue':ir=rr<.385;l_=(e[ir]*np.array([.45,.40,.15])).sum(1,keepdims=True);e[ir]=l_*np.array([1.05,.68,.44])+np.array([.010,.0075,.0055])
-    wh=ss(.372,.392,rr)[...,None];ye=e.mean(2,keepdims=True);sw=ye*np.array([1.0,.955,.90])*.55+e*.45;sw=sw/np.median(sw[(rr>.42)&(rr<.7)])*np.array([.50,.465,.43]);ir_=(e if sp.get('eye','brown')!='blue' else e*.72+ye*.22);ir_=ir_*(1-.62*ss(.30,.385,rr))[...,None]*(1+.55*ss(-.1,.28,yy)*ss(.13,.2,rr))[...,None];e=ir_*(1-wh)+sw*wh*(1-.45*np.exp(-((rr-.392)/.022)**2))[...,None];cn=ss(.42,.95,abs(xx))[...,None];e=e*(1-cn*.55)+np.array([.40,.215,.18])*cn*.55;e*=(1-.55*ss(.55,1.0,rr))[...,None];im[e0:,e0:]=e;q0=int(.970*N);im[q0:,q0:]=[.030,.007,.006]
+    wh=ss(.372,.392,rr)[...,None];ye=e.mean(2,keepdims=True);sw=ye*np.array([1.0,.955,.90])*.55+e*.45;sw=sw/np.median(sw[(rr>.42)&(rr<.7)])*np.array([.50,.465,.43]);ir_=(e if sp.get('eye','brown')!='blue' else e*.72+ye*.22);ir_=ir_*(1-.62*ss(.30,.385,rr))[...,None]*(1+.55*ss(-.1,.28,yy)*ss(.13,.2,rr))[...,None];pu=ss(.175,.150,rr)[...,None];ir_=ir_*(1-pu)*(.62 if sp.get('eye','brown')!='blue' else np.array([.62,.56,.52]))+.004*pu;vn_=fbm2(ew,9,4,sd+140)[...,None] if ew<=N else 0;sw=sw*(1-np.exp(-((vn_-.5)/.018)**2)*np.array([.05,.24,.22])*ss(.5,.8,rr)[...,None])*np.array([.90,.86,.82]);e=ir_*(1-wh)+sw*wh*(1-.45*np.exp(-((rr-.392)/.022)**2))[...,None];cn=ss(.42,.95,abs(xx))[...,None];e=e*(1-cn*.55)+np.array([.40,.215,.18])*cn*.55;e*=(1-.55*ss(.55,1.0,rr))[...,None];im[e0:,e0:]=e;q0=int(.970*N);im[q0:,q0:]=[.030,.007,.006]
     small=cv2.resize(im,(TS,TS),interpolation=cv2.INTER_AREA);r,c=hi//4,hi%4;out[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=small
     # 요철: 피부 결과 주름(밝기의 고주파)
     g_=np.zeros((N,N),np.float32);base=bare.mean(1);g_[ys,xs]=base/ (np.median(base)+1e-4);g_,_=dilate(g_,ms,26);g_=cv2.GaussianBlur(g_,(0,0),1.6);hf=g_-cv2.GaussianBlur(g_,(0,0),11);hf=np.clip(hf,-.16,.16)
-    add=np.zeros((N,N),np.float32);add[ys,xs]=np.clip(ST,-2,2)*.075*hd-wrk*.30;t=cv2.resize(hf*(.55 if nme=='us_c' else 1.35)+add*1.0,(TS,TS),interpolation=cv2.INTER_AREA);t[int(.866*TS):,int(.866*TS):]=0
+    wn=np.random.default_rng(sd+90).random((N,N),dtype=np.float32);pg=cv2.GaussianBlur(wn,(0,0),1.35)-cv2.GaussianBlur(wn,(0,0),3.1);pg/=pg.std();pit=np.clip(-pg-.55,0,2.6)[ys,xs]
+    pm=(kind==0)*(1-hd)*(1-.85*LIPU)*(1-.8*np.exp(-(dr/.017)**2))*(.38+.75*np.exp(-((ax-.022)/.020)**2-((y-.020)/.022)**2)+.35*np.exp(-(ax/.03)**2)*ss(.06,.085,y)+.30*np.exp(-(ax/.03)**2-((y+.05)/.016)**2))*(1. if man else .35)
+    lipc=streak(sd+95,3.0,15)[ys,xs]*LIPU;im2=np.zeros((N,N,3),np.float32);im2[ys,xs]=(1-pit*pm*.060)[:,None]**np.array([.9,1.1,1.1]);im2[~ms]=1;im2[e0:,e0:]=1;im*=im2;small=cv2.resize(im,(TS,TS),interpolation=cv2.INTER_AREA);out[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=small
+    stub=np.zeros(len(P)) if not b else np.clip(ss(.55,2.1,G1),0,1)*np.clip(jaw*b,0,1)
+    add=np.zeros((N,N),np.float32);add[ys,xs]=np.clip(ST,-2,2)*.075*hd-wrk*.34-wbr*.62-pit*pm*.105+.05*lipc+.10*stub+(n4-.5)*.22*pm;t=cv2.resize(hf*(.55 if nme=='us_c' else 1.35)+add*1.0,(TS,TS),interpolation=cv2.INTER_AREA);t[int(.866*TS):,int(.866*TS):]=0
     nrm[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=t
-    ro=np.full((N,N),.56,np.float32);oil=np.exp(-((ax/.03)**2))*(y>.0)*(z>.05);ro[ys,xs]=np.clip(.60-.13*oil-.13*(lk>.2)+.14*(n2-.5)+.22*hd+(.18*m if dk else 0),.3,.95);ro[e0:,e0:]=.07;ro[q0:,q0:]=.95;rgh[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=cv2.resize(ro,(TS,TS),interpolation=cv2.INTER_AREA)
+    ro=np.full((N,N),.56,np.float32);oil=np.exp(-((ax/.03)**2))*(y>.0)*(z>.05);oily=np.clip(np.exp(-(ax/.026)**2)*(y>-.002)+.85*np.exp(-((ax-.046)/.017)**2-((y-.034)/.012)**2)+.6*np.exp(-(ax/.022)**2-((y+.055)/.012)**2)+.6*sock,0,1)*fr0;ro[ys,xs]=np.clip(.575-.20*oily*mk-.12*(lk>.2)+.22*(n2-.5)+.12*(n4-.5)+.045*pit*pm+.24*hd+.10*np.clip(jaw*b,0,1)*(b>0)+(.24*m if dk else 0),.30,.95) if b else np.clip(.575-.20*oily*mk-.12*(lk>.2)+.22*(n2-.5)+.12*(n4-.5)+.045*pit*pm+.24*hd+(.24*m if dk else 0),.30,.95);ro[e0:,e0:]=.07;ro[q0:,q0:]=.95;rgh[r*TS:(r+1)*TS,c*TS:(c+1)*TS]=cv2.resize(ro,(TS,TS),interpolation=cv2.INTER_AREA)
     print(nme,end=' ',flush=True)
 np.savez('work/faces.npz',rgb=srgb(out).astype(np.float32),h=nrm,r=rgh);cv2.imwrite('work/faces.png',(srgb(out)[...,::-1]*255).round().astype(np.uint8))

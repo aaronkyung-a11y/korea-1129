@@ -28,5 +28,6 @@ function bladeMesh(n){const I=new THREE.InstancedMesh(bladeG(),MAT.blade,n);I.re
 const tileOf=k=>{const v=FL.uv[k];return[v[0],v[1],v[2]-v[0],v[3]-v[1]]};
 /* 마른 정도에 맞는 풀 그림 */
 const TK_=['g0','g1','g2','g3','g_w'],TD_=['d0','d1','d2'];
-const tuftKind=(c,r)=>{const dry=clamp((c[0]/Math.max(c[1],.001)-.88)/.24);return r<dry*.85?TD_[(r*97|0)%3]:TK_[(r*131|0)%(r>.93?5:4)]};
+const tuftKind=(c,r)=>{const dry=clamp((c[0]/Math.max(c[1],.001)-.88)/.24),q=r*311|0;return r<dry*.85?q%3?'u'+(q&1):TD_[(r*97|0)%3]:q%4?'t'+((r*173|0)%5):TK_[(r*131|0)%(r>.93?5:4)]};
+/* 잎까지 뚜렷한 그림(t·u·r)은 밑동을 헐지 않는다: 가로를 뒤집어 표시한다 */const tileS=k=>{const v=tileOf(k);if(k[0]==='t'||k[0]==='u'||k[0]==='r'){v[0]+=v[2];v[2]=-v[2]}return v};
 function tuftMesh(n){const g=tuftG.clone();g.keep=0;const a=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);g.setAttribute('aU',a);const I=new THREE.InstancedMesh(g,MAT.tuft,n);I.uT=a;I.receiveShadow=true;I.castShadow=false;I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);return I}

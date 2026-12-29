@@ -36,13 +36,20 @@ hair('hair_short04.png',768,0);hair('hair_rehmanpolanski_hair_bun_brown.png',0,2
 c,n,r=acg('Wood027',.6);put(512,256,256,256,grey(c,.76,1.05,.4),n=n*[1.4,1.4,1],r=np.clip(r*.9+.15,.5,1))
 c,n,r=acg('Metal038');put(768,256,256,256,grey(c,.70,1.2,.2),n=n,r=np.clip(r*1.0+.12,.2,.8))
 c,n,r=acg('Leather033A',.5);put(0,512,256,256,grey(c,.70,.42,.08),n=n*[1.3,1.3,1],r=np.clip(r,.35,.9))
-c,n,r=acg('Fabric061',.9);put(256,512,256,256,grey(c,.80,.75,.1),n=n*[1.0,1.0,1],r=np.clip(r+.1,.7,1))
+# 무명·띠: 실의 결은 셰이더가 그리므로 여기에는 물 빠진 얼룩과 잔주름만 둔다(가장자리가 거울처럼 이어진다)
+def nz_(n,f,o,sd,ax=1,ay=1):
+    r_=np.random.default_rng(sd);t=np.zeros((n,n),np.float32);a_=1;w_=0
+    for i in range(o):k=f*2**i;t+=a_*cv2.resize(r_.random((max(2,int(k*ay))+1,max(2,int(k*ax))+1),dtype=np.float32),(n,n),interpolation=cv2.INTER_CUBIC);w_+=a_;a_*=.55
+    t/=w_;return (t-t.mean())/t.std()
+_a=nz_(512,3,5,21);_b=nz_(512,5,4,22,1,2.4);_s=nz_(512,2,4,23);_g=.78*(1+.030*_a+.022*_b)*(1-.07*np.clip(_s-.7,0,1.2));_h=cv2.resize(_b*.4+_a*.3,(256,256),interpolation=cv2.INTER_AREA)*.16
+put(256,512,256,256,np.clip(np.dstack([_g,_g*(1-.012*_s),_g*(1-.03*_s)]),0,1).astype(np.float32),n=np.dstack([-cv2.Sobel(_h,cv2.CV_32F,1,0,ksize=3)/8*4,cv2.Sobel(_h,cv2.CV_32F,0,1,ksize=3)/8*4,np.ones_like(_h)]),r=np.clip(.90+.03*_a,.75,1).astype(np.float32))
 # 철모: 거친 도료에 긁힘과 때
 c,n,r=acg('Concrete034');rng=np.random.default_rng(8);sc=np.zeros((512,512),np.float32)
 for _ in range(70):
     p=rng.random(2)*512;a=rng.random()*6.28;L_=rng.random()**2*60+4;cv2.line(sc,tuple(int(t) for t in p),(int(p[0]+np.cos(a)*L_),int(p[1]+np.sin(a)*L_)),float(rng.random()),1,cv2.LINE_AA)
-g=grey(cv2.resize(c,(512,512),interpolation=cv2.INTER_AREA),.78,.55,.1);spk=cv2.resize(rng.random((256,256),dtype=np.float32),(512,512));g*=(.88+.24*spk)[...,None];big=cv2.resize(rng.random((6,6),dtype=np.float32),(512,512),interpolation=cv2.INTER_CUBIC);g*=(.92+.16*big)[...,None];g=g*(1-.45*sc[...,None])+.45*sc[...,None]*.95
-hh=cv2.resize(spk,(256,256))*.35;put(512,512,256,256,np.clip(g,0,1),n=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*2,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*2,np.ones((256,256),np.float32)]),r=np.clip(.72-.25*cv2.resize(sc,(256,256)),0,1))
+spk=cv2.resize(rng.random((256,256),dtype=np.float32),(512,512));_a=nz_(512,3,5,41);_d=nz_(512,7,4,42,.5,2.);_c=nz_(512,34,3,43);g=.74*(1+.075*_a+.03*(spk-.5))*(1-.06*np.clip(_d-.6,0,1.4));g=np.dstack([g,g*(1-.006*_a),g*(1-.025*np.clip(_d,-1,1.5))]);chip=np.clip((_c-2.05)*3,0,1)*np.clip(_a+.3,0,1);sc=np.clip(sc*.75+chip*.9,0,1)
+g=g*(1-.5*sc[...,None])+.5*sc[...,None]*np.array([.80,.76,.70])
+hh=cv2.resize(_a,(256,256))*.10-cv2.resize(sc,(256,256))*.25;put(512,512,256,256,np.clip(g,0,1),n=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*2,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*2,np.ones((256,256),np.float32)]),r=np.clip(.72-.25*cv2.resize(sc,(256,256)),0,1))
 # 위장망을 씌운 철모
 d=ACG+'Net001A/Net001A_1K-JPG_';nc=rd(d+'Color.jpg')[...,::-1];nn=rd(d+'NormalGL.jpg')[...,::-1]*2-1;no=rd(d+'Opacity.jpg');no=no if no.ndim==2 else no[...,0];q=768;nc,nn,no=[cv2.resize(t[:q,:q],(512,512),interpolation=cv2.INTER_AREA) for t in(nc,nn,no)]
 sh=cv2.GaussianBlur(np.roll(no,6,0),(0,0),4)[...,None];im=g*.66*(1-.45*sh);im=im*(1-no[...,None])+grey(nc,.86,1.,.3)*no[...,None];put(768,512,256,256,np.clip(im,0,1).astype(np.float32),n=nn*no[...,None]*[1,1,1]+np.array([0,0,1])*(1-no[...,None]),r=.86)
@@ -53,7 +60,8 @@ for _ in range(9000):
 hh=cv2.resize(f,(256,256),interpolation=cv2.INTER_AREA);put(0,768,256,256,np.dstack([f]*3),n=np.dstack([-cv2.Sobel(hh,cv2.CV_32F,1,0,ksize=3)/8*5,cv2.Sobel(hh,cv2.CV_32F,0,1,ksize=3)/8*5,np.ones_like(hh)]),r=.95)
 put(256,768,256,256,np.full((8,8,3),.8,np.float32),r=.8)
 # 담요(굵은 모직)와 짚
-c,n,r=acg('Fabric061',.6);cc=cv2.GaussianBlur(c,(0,0),2.5);put(512,768,256,256,grey(cc,.78,1.8,.1),n=cv2.GaussianBlur(n,(0,0),1.6)*[2,2,1],r=.95)
+_a=nz_(512,4,5,31);_f=np.random.default_rng(32).random((512,512),dtype=np.float32);_f=cv2.GaussianBlur(_f,(0,0),1.1)-cv2.GaussianBlur(_f,(0,0),3.4);_f/=_f.std();_g=.76*(1+.05*_a+.035*np.clip(_f,-2,2));_h=cv2.resize(_f*.35+_a*.3,(256,256),interpolation=cv2.INTER_AREA)*.17
+put(512,768,256,256,np.clip(np.dstack([_g]*3),0,1).astype(np.float32),n=np.dstack([-cv2.Sobel(_h,cv2.CV_32F,1,0,ksize=3)/8*4,cv2.Sobel(_h,cv2.CV_32F,0,1,ksize=3)/8*4,np.ones_like(_h)]),r=.97)
 rng=np.random.default_rng(6);f=np.full((512,512),.4,np.float32)
 for _ in range(2600):
     p=rng.random(2)*600-44;L_=rng.random()*160+60;a=rng.normal(1.57,.07);cv2.line(f,(int(p[0]),int(p[1])),(int(p[0]+np.cos(a)*L_),int(p[1]+np.sin(a)*L_)),float(.35+rng.random()*.62),int(rng.integers(2,5)),cv2.LINE_AA)
