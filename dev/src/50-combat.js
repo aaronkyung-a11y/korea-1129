@@ -85,7 +85,7 @@ class Man{constructor(side,type,x,z,o={}){this.side=side;this.type=type;this.x=x
 const corpses=[];
 /* ───────── 포탄이 떨어진다 ─────────
    소리를 들은 사람은 저마다 조금 늦게 고개를 들고, 가까우면 터질 자리에서 달아나 엎드리고, 멀면 그 자리에서 머리를 감싼다 */
-const lieOK=(x,z,a,y)=>{for(const k of[.6,1,-.5,-.85]){const X=x+Math.sin(a)*k,Z=z+Math.cos(a)*k;if(!W.cost[W.cell(X,Z)]||Math.abs(W.floor(X,Z,y+.4)-y)>.1+.42*Math.abs(k))return false}return true};
+const lieOK=(x,z,a,y)=>{/* 물속에서는 엎드리지 않는다 */if(W.wat!==undefined&&y<W.wat-.2)return false;for(const k of[.6,1,-.5,-.85]){const X=x+Math.sin(a)*k,Z=z+Math.cos(a)*k;if(!W.cost[W.cell(X,Z)]||Math.abs(W.floor(X,Z,y+.4)-y)>.1+.42*Math.abs(k))return false}return true};
 function flee(u,x,z,T,sp){const a0=Math.atan2(u.x-x,u.z-z),L=clamp(sp*T,1.4,9),y=W.ground(u.x,u.z);let b=null,bs=-1e9;for(let i=0;i<9;i++){const a=a0+(i&1?1:-1)*Math.ceil(i/2)*.42,l=L*R(.75,1),X=u.x+Math.sin(a)*l,Z=u.z+Math.cos(a)*l,c=W.cost[W.cell(X,Z)],m=W.cost[W.cell(u.x+Math.sin(a)*l*.5,u.z+Math.cos(a)*l*.5)];if(!c||c>7.5||!m||m>7.5)continue;/* 멀수록, 낮은 데일수록 좋다 */const s=hyp(X-x,Z-z)-clamp(W.ground(X,Z)-y,-1.4,1.4)*1.7-i*.2+R(.9);if(s>bs){bs=s;b=[X,Z]}}return b}
 const CRY=['포탄이다! 엎드려!','엎드려! 엎드려!','머리 숙여!','떨어진다! 피해!','흩어져! 엎드려!'],CRYN=['수류탄! 피해!','수류탄이다!'];
 function alarm(x,z,T,r=7,nade){const lim=nade?5.5:r*2+15;let sh=null,sd=17;const mk=(m,D,p)=>{const d=m.dv;if(d){/* 이미 엎드렸으면 더 엎드려 있는다 */if(d.k===3&&d.t<6&&D<lim*.8)d.T=Math.max(d.T,d.t+T);return}if(D>r+3&&Lv.t<(m.dvT||0)||Math.random()>p)return;m.dv={x,z,T,t:0,k:0,rt:R(.12,.42)+Math.min(.3,D*.01),near:D<r*2+6,run:D<r+4.5,hold:R(.5,1.7)}};
@@ -101,7 +101,7 @@ function ray2men(o,d,max,side,pad=0){let bt=max,bm=null,hd=false;for(const m of 
     m.rig.B.head.getWorldPosition(_hp);_hp.y+=.075;const hx=_hp.x-o.x,hy=_hp.y-o.y,hz=_hp.z-o.z,ht=hx*d.x+hy*d.y+hz*d.z,r2=hx*hx+hy*hy+hz*hz-ht*ht,rr=.135+pad*.6;if(ht>0&&ht<bt&&r2<rr*rr){bt=ht;bm=m;hd=true;continue}
     const br=.255+pad,th=t-Math.sqrt(Math.max(0,br*br-q))/Math.sqrt(hl),yy=o.y+d.y*th;if(q<br*br&&th>0&&th<bt&&yy>m.y+.02&&yy<_hp.y-.1){bt=th;bm=m;hd=false}}
   return bm?{m:bm,t:bt,head:hd}:null}
-function hitscan(o,d,dmg,src,tracer){const side=src===P?'A':src.side,w=W.ray(o,d,190);let t=w.t;const wn=_w2.copy(w.n),wk=w.kind,wb=w.b;let h=ray2men(o,d,t,side,src===P?(P.assistPad||0):0);const hx=ray2ex(o,d,h?h.t:t,side,src===P?(P.assistPad||0):0);if(hx)h=hx;let hp=false;if(h)t=h.t;
+function hitscan(o,d,dmg,src,tracer){const side=src===P?'A':src.side,w=W.ray(o,d,190,true);/* 총알은 철조망을 지나간다 */let t=w.t;const wn=_w2.copy(w.n),wk=w.kind,wb=w.b;let h=ray2men(o,d,t,side,src===P?(P.assistPad||0):0);const hx=ray2ex(o,d,h?h.t:t,side,src===P?(P.assistPad||0):0);if(hx)h=hx;let hp=false;if(h)t=h.t;
   if(side==='E'&&!P.dead){/* 주인공 */const ex=P.x-o.x,ez=P.z-o.z,hl=d.x*d.x+d.z*d.z,q=(ex*d.x+ez*d.z)/hl;if(q>0&&q<t){const px=ex-d.x*q,pz=ez-d.z*q,D2=px*px+pz*pz,y=o.y+d.y*q;if(y>P.y&&y<P.y+P.eyeH+.14){if(D2<.075){hp=true;t=q}else if(D2<5){const g=1-Math.sqrt(D2)/2.3;A.play(Math.random()<.6?'whiz':'crack',{p:{x:o.x+d.x*q,y,z:o.z+d.z*q},g:.6*g+.1,r:1.1,delay:0,rv:.1});P.sup=Math.min(1,P.sup+.1*g)}}}}
   const e=new V3(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t);if(tracer)TR.put(o,e,side==='E'?[1.3,2.7,1.05]:[3.3,1.5,.55],.0115);
   if(src===P)for(const m of men)if(m.side==='E'&&!m.dead){const ex=m.x-o.x,ez=m.z-o.z,q=ex*d.x+ez*d.z;if(q>0&&q<t+3){const px=ex-d.x*q,pz=ez-d.z*q;if(px*px+pz*pz<2.2)m.sup=Math.min(1.4,m.sup+.35)}}

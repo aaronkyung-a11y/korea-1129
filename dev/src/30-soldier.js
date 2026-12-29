@@ -6,6 +6,8 @@ const TYPES={
   rokbar:{jacket:OD,pants:C('#625e40'),hat:'m1',gun:'bar',pouch:[-70,-42,-16,16,42,70],canteen:C('#4a4b30'),straps:1,legging:C('#6b6646')},
   rokofc:{faces:FACE.ofc,jacket:C('#65623f'),pants:C('#5b5738'),hat:'m1',mark:C('#d8d4c4'),gun:'carbine',pouch:[-40],canteen:C('#4a4b30'),straps:1,legging:C('#6b6646')},
   hakdo:{faces:FACE.boy,jacket:C('#5f5c3d'),pants:C('#57543a'),hat:'band',gun:'garand',pouch:[-40,40],boot:C('#3a322a')},
+  hakh:{faces:FACE.boy,jacket:C('#625f40'),pants:C('#5c5839'),hat:'m1',gun:'garand',pouch:[-40,40],canteen:C('#4a4b30'),boot:C('#3a322a'),roll:C('#6d6a4c')},
+  hakc:{faces:FACE.boy,jacket:C('#6b6748'),pants:C('#565238'),hat:'band',gun:'carbine',pouch:[-40],boot:C('#3a322a')},
   mar:{net:1,jacket:C('#7a7a58'),pants:C('#72724f'),hat:'m1',hatC:C('#5b5740'),gun:'garand',pouch:[-60,-32,32,60],canteen:C('#4e5236'),pack:C('#6a6446'),straps:1,legging:C('#8a8060')},
   marT:{net:1,jacket:C('#7a7a58'),pants:C('#72724f'),hat:'m1',hatC:C('#5b5740'),gun:'thomp',pouch:[-60,-32,32,60],canteen:C('#4e5236'),straps:1,legging:C('#8a8060')},
   usw:{us:1,scarf:C('#6f6a50'),jacket:C('#6a6746'),pants:C('#5d5b41'),hat:'hood',gun:'garand',pad:1.16,long:1,pouch:[-50,50],pack:C('#5c593d'),glove:C('#4e452f')},

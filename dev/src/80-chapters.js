@@ -1,5 +1,5 @@
 /* ───────── 장(章) 공통 도구 ───────── */
-const CH=[],THUMB=[];
+const CH=[],THUMB=[],NCH=7;/* 본편은 앞의 일곱, 그 뒤는 작은 전투(ex) */
 const pd=(x,z,L)=>{let b=1e9;for(let i=0;i<L.length-1;i++){const[ax,az]=L[i],[bx,bz]=L[i+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)),q=hyp(x-ax-dx*t,z-az-dz*t);if(q<b)b=q}return b};
 const cut=(d,dep=1.08,par=.12,w=.72)=>d>4?0:-dep*(1-smooth(w,w+.62,d))+par*Math.exp(-(d-2)*(d-2)*3.2);
 /* 참호 위의 한 자리 (이름 없는 병사가 설 곳) */
