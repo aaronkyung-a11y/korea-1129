@@ -31,6 +31,7 @@ const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,eyeH:1.62,dead:false,sh
     const sp=(run?6:this.cr?2:3.9)*(1-this.ads*.42)*(this.st==='heal'?.6:1)*(this.spdK||1)*(1-(this.cold||0)*.25)*(this.W?.rocket?.88:1),s=Math.sin(this.yaw),c=Math.cos(this.yaw);
     const wx=(mx*c-my*s)*sp,wz=(-mx*s-my*c)*sp;const k=this.air?2.5:12;this.vx=damp(this.vx,wx,k,dt);this.vz=damp(this.vz,wz,k,dt);
     if(this.lock){const L=this.lock;if(L.at){const q=L.at();this.x=q[0];this.y=q[1];this.z=q[2];if(q[3]!==undefined)this.yaw+=angd(this.lyaw??q[3],q[3]);this.lyaw=q[3]}this.vy=0;this.air=false}
+    else if(this.mount?.at){const q=this.mount.at();this.x=q[0];this.y=q[1];this.z=q[2]}
     else if(this.mount){const M_=this.mount;this.x=damp(this.x,M_.x,12,dt);this.z=damp(this.z,M_.z,12,dt);this.y=damp(this.y,M_.y??W.floor(M_.x,M_.z,this.y+.5),12,dt)}
     else if(this.mantle){const m=this.mantle;m.t+=dt/.42;const e=smooth(0,1,m.t);this.x=lerp(m.a[0],m.b[0],Math.max(0,e*1.5-.5));this.z=lerp(m.a[2],m.b[2],Math.max(0,e*1.5-.5));this.y=lerp(m.a[1],m.b[1],Math.min(1,e*1.45));if(m.t>=1){this.mantle=null;this.vy=0}}
     else{const n=W.slope(this.x,this.z,_n),v=hyp(this.vx,this.vz);let q=1;if(!this.air&&v>.1){const up=-(n.x*this.vx+n.z*this.vz)/Math.max(.25,n.y);q=1/(1+Math.max(0,up/v)*.55)}
@@ -45,9 +46,9 @@ const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,eyeH:1.62,dead:false,sh
     this.weapon(dt);this.camera(dt)},
   camera(dt){const v=clamp(hyp(this.vx,this.vz)/6),b=this.bob*TAU,sh=this.shake*this.shake,t=U.uTime.value;const j=(a)=>(Math.sin(t*47+a)+Math.sin(t*71+a*2.3))*.5*sh;
     if(Lv.camF){cam.fd=0;Lv.camF(cam,dt);cam.position.x+=j(1)*.1;cam.position.y+=j(2)*.1}else{cam.position.set(this.x+Math.cos(this.yaw)*Math.sin(b)*.03*v+j(1)*.12,this.y+this.eyeH+(this.sw||0)-(this.dy||0)+Math.abs(Math.sin(b))*.055*v*(1-this.ads*.8)+j(2)*.12-this.vmk*.14,this.z-Math.sin(this.yaw)*Math.sin(b)*.03*v+j(3)*.1);
-      cam.rotation.set(clamp(this.pitch+this.rk+j(4)*.03,-1.5,1.5),this.yaw+this.ry+j(5)*.03,Math.sin(b)*.006*v+j(6)*.05+(this.dead?Math.min(.9,this.dT*1.5):0)+(this.lock?.roll?.()||0))}
+      cam.rotation.set(clamp(this.pitch+this.rk+j(4)*.03,-1.5,1.5),this.yaw+this.ry+j(5)*.03,Math.sin(b)*.006*v+j(6)*.05+(this.dead?Math.min(.9,this.dT*1.5):0)+(this.lock?.roll?.()||0)+(this.mount?.roll?.()||0))}
     this.rk=damp(this.rk,0,this.W?.auto?7:9,dt);this.ry=damp(this.ry,0,8,dt);this.vmk=damp(this.vmk,0,9,dt);
-    const d=this.W,z=Lv.camF?Lv.fov||60:this.mount?.type==='at'?lerp(run_fov(this,dt),lerp(50,24,this.az=damp(this.az||0,IN.ads?1:0,9,dt)),this.ads):lerp(run_fov(this,dt),d&&d.zoom||50,this.ads);if(Math.abs(cam.fov-z)>.01){cam.fov=z;cam.updateProjectionMatrix()}},
+    const d=this.W,z=Lv.camF?Lv.fov||60:this.lock?.fov?this.lkf=damp(this.lkf||60,this.lock.fov,8,dt):this.mount?.type==='at'?lerp(run_fov(this,dt),lerp(50,24,this.az=damp(this.az||0,IN.ads?1:0,9,dt)),this.ads):lerp(run_fov(this,dt),d&&d.zoom||50,this.ads);if(Math.abs(cam.fov-z)>.01){cam.fov=z;cam.updateProjectionMatrix()}},
   /* ── 무기 ── */
   weapon(dt){const w=this.w,d=this.W,g=this.gun;if(this.mount?.type==='at'){this.atgun(dt);return}if(!d||this.noGun){vmRoot.visible=false;IN.fireP=false;return}if(!g){this.show();vmRoot.visible=false;return}
     const M_=this.mount;if(IN.ads&&!this.wasAds&&(this.st==='idle'||this.st==='rel')){this.snap=OPT.assist?.2:0;A.play('cloth',{g:.35,rv:0})}this.wasAds=IN.ads;

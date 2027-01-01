@@ -88,6 +88,7 @@ const A={ctx:null,buf:{},on:false,voices:0,
     S('plane',4,(d,sr,N)=>{for(let i=0;i<N;i++){const t=i/sr,u=t/4,f=lerp(118,82,smooth(.42,.62,u));let s=0;for(let k=1;k<8;k++)s+=Math.sin(TAU*f*k*t+k)*(1/k);d[i]=Math.tanh(s+W()*.25)*.55*Math.pow(Math.sin(PI*u),1.6)}});
     const horn=(n,notes,dur,vib)=>S(n,dur,(d,sr,N)=>{for(const[a,l,f]of notes){let ph=0;for(let i=Math.floor(a*sr);i<Math.min(N,Math.floor((a+l)*sr));i++){const t=i/sr-a;ph+=TAU*f*(1+vib*Math.sin(TAU*5.5*t)-.05*Math.exp(-t*30))/sr;let s=0;for(let k=1;k<11;k++)s+=Math.sin(ph*k)*Math.exp(-Math.abs(k-3.4)*.36);d[i]+=Math.tanh(s*.5)*.34*Math.min(1,t*26)*Math.min(1,(l-t)*18)}}});
     horn('bugle',[[0,.32,392],[.36,.32,392],[.72,.9,587],[1.72,.3,494],[2.06,.3,587],[2.4,1.3,784]],3.8,.012);
+    horn('ship',[[0,2.3,82],[0,2.3,103],[0,2.3,164]],2.9,.002);
     horn('whistle',[[0,.18,2300],[.24,.7,2350]],1,.05);
     S('hurt',.3,(d,sr,N)=>{let l=0;for(let i=0;i<N;i++){const t=i/sr;l+=(W()-l)*.08;d[i]=(l*3+Math.sin(TAU*72*t)*.8)*Math.exp(-t*13)*.8}});
     S('heart',.9,(d,sr,N)=>{for(let i=0;i<N;i++){const t=i/sr,a=t<.25?t:t-.25;d[i]=Math.sin(TAU*lerp(66,42,clamp(a*6))*a)*Math.exp(-a*17)*.8}});

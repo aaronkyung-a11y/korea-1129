@@ -58,23 +58,24 @@ print('head',len(HV),len(HI),'neck y',ymn,ymx)
 E=lambda n,w:[(f'eyes/l-eye-{n}',w),(f'eyes/r-eye-{n}',w)]
 CK=lambda n,w:[(f'cheek/l-cheek-{n}',w),(f'cheek/r-cheek-{n}',w)]
 ER=lambda n,w:[(f'ears/l-ear-{n}',w),(f'ears/r-ear-{n}',w)]
+# v1.2: 반듯한 얼굴을 바탕으로 두고, 사람마다 조금씩만 다르게 한다
 HEADS=[
- ('kr_a',macro('male','young','asian',.05,-.35,0,.3)+[('head/head-oval',.35)]+CK('bones-incr',.35)+E('height2-decr',.15)+[('nose/nose-scale-vert-decr',.2),('chin/chin-width-decr',.2)]),
- ('kr_b',macro('male','young','asian',0,.35,0,.2)+[('head/head-round',.5),('nose/nose-volume-incr',.25),('mouth/mouth-lowerlip-volume-decr',.3)]+E('eyefold-angle-down',.4)),
- ('kr_c',macro('male','young','asian',.5,0,0,.3)+[('head/head-square',.5),('chin/chin-width-incr',.35),('chin/chin-prominent-incr',.25),('eyebrows/eyebrows-angle-down',.35),('mouth/mouth-scale-horiz-incr',.2)]+E('height2-decr',.3)),
- ('kr_d',macro('male','young','asian',-.2,-.1,0,.3,mix={'young':.72,'child':.28})+[('head/head-oval',.2),('nose/nose-scale-depth-decr',.25)]+ER('wing-incr',.5)),
- ('kr_e',macro('male','young','asian',.3,-.1,0,.1,mix={'young':.68,'old':.32})+[('head/head-rectangular',.4),('nose/nose-hump-incr',.25),('forehead/forehead-scale-vert-incr',.15)]+CK('bones-incr',.4)+E('bag-incr',.4)),
- ('kr_f',macro('male','young','asian',.1,-.25,0,.4,mix={'young':.82,'old':.18})+[('head/head-scale-vert-incr',.3),('nose/nose-point-up',.2),('nose/nose-scale-vert-incr',.2),('chin/chin-height-incr',.25)]+E('eyefold-convex',.4)),
- ('kr_g',macro('male','young','asian',.1,.15,0,.1,mix={'young':.45,'old':.55})+[('head/head-square',.25),('nose/nose-volume-incr',.35),('mouth/mouth-angles-down',.05)]+E('bag-incr',.6)+E('height2-decr',.25)),
- ('kr_h',macro('male','young','asian',0,-.45,0,.2)+[('head/head-diamond',.5),('nose/nose-width3-incr',.3),('mouth/mouth-scale-vert-incr',.15)]+CK('bones-incr',.7)+CK('volume-decr',.4)+E('corner1-up',.3)),
- ('us_a',macro('male','young','caucasian',.25,-.1,0,.3)+[('head/head-rectangular',.25),('nose/nose-hump-incr',.2)]),
- ('us_b',macro('male','young','caucasian',.4,.15,0,.2,mix={'young':.75,'old':.25})+[('head/head-square',.45),('chin/chin-width-incr',.4),('nose/nose-scale-depth-incr',.2)]+E('bag-incr',.3)),
- ('us_c',macro('male','young','african',.35,-.05,0,.3)+[('head/head-oval',.25)]),
- ('kr_w',macro('female','young','asian',0,-.1,0,.4)+[('head/head-oval',.35),('mouth/mouth-scale-horiz-decr',.15)]),
- ('kr_x',macro('female','young','asian',0,.15,0,.1,mix={'young':.45,'old':.55})+[('head/head-round',.35)]+CK('bones-incr',.4)+E('bag-incr',.3)),
- ('kr_o',macro('male','old','asian',-.4,-.4,0,0)+CK('volume-decr',.5)+CK('bones-incr',.4)+E('bag-incr',.6)+[('mouth/mouth-angles-down',.08)]),
- ('kr_p',macro('female','old','asian',-.4,-.1,0,0)+CK('volume-decr',.3)+E('bag-incr',.5)),
- ('kr_k',macro('female','child','asian',0,0,0,.3,mix={'child':.85,'young':.15})+[('head/head-round',.3)]),
+ ('kr_a',macro('male','young','asian',.10,-.20,0,.95)+[('head/head-oval',.42),('head/head-invertedtriangular',.18)]),
+ ('kr_b',macro('male','young','asian',.05,.10,0,.90)+[('head/head-round',.55),('nose/nose-volume-incr',.22),('nose/nose-scale-vert-decr',.25),('mouth/mouth-scale-horiz-decr',.15)]+E('eyefold-angle-down',.45)+E('height2-decr',.15)+CK('volume-incr',.18)),
+ ('kr_c',macro('male','young','asian',.45,0,0,.90)+[('head/head-square',.72),('chin/chin-width-incr',.45),('chin/chin-height-incr',.15),('eyebrows/eyebrows-angle-down',.25),('mouth/mouth-scale-horiz-incr',.30),('nose/nose-width3-incr',.25)]+E('height2-decr',.18)),
+ ('kr_d',macro('male','young','asian',-.1,-.1,0,.95,mix={'young':.84,'child':.16})+[('head/head-oval',.25),('head/head-round',.20),('nose/nose-scale-depth-decr',.20),('nose/nose-point-up',.20)]+ER('wing-incr',.35)),
+ ('kr_e',macro('male','young','asian',.25,-.10,0,.85,mix={'young':.86,'old':.14})+[('head/head-rectangular',.65),('head/head-scale-vert-incr',.15),('nose/nose-scale-vert-incr',.30),('nose/nose-hump-incr',.30),('chin/chin-height-incr',.20)]+CK('bones-incr',.45)+CK('volume-decr',.30)+E('trans-in',.12)),
+ ('kr_f',macro('male','young','asian',.1,-.20,0,.95)+[('head/head-scale-vert-incr',.20),('head/head-triangular',.0),('head/head-invertedtriangular',.45),('nose/nose-scale-vert-incr',.20),('nose/nose-point-down',.12)]+E('eyefold-convex',.3)+E('corner2-up',.45)),
+ ('kr_g',macro('male','young','asian',.2,.10,0,.70,mix={'young':.68,'old':.32})+[('head/head-square',.45),('head/head-round',.25),('nose/nose-volume-incr',.35),('nose/nose-width3-incr',.35),('mouth/mouth-scale-horiz-incr',.20)]+E('bag-incr',.20)+E('height2-decr',.15)),
+ ('kr_h',macro('male','young','asian',.05,-.25,0,.90)+[('head/head-diamond',.60),('nose/nose-hump-incr',.12),('nose/nose-width2-incr',.2)]+CK('bones-incr',.55)+CK('volume-decr',.35)+E('corner1-up',.35)+E('trans-out',.12)),
+ ('us_a',macro('male','young','caucasian',.25,-.1,0,.90)+[('head/head-rectangular',.18)]),
+ ('us_b',macro('male','young','caucasian',.4,.10,0,.80,mix={'young':.85,'old':.15})+[('head/head-square',.32),('chin/chin-width-incr',.22)]),
+ ('us_c',macro('male','young','african',.35,-.05,0,.90)+[('head/head-oval',.25)]),
+ ('kr_w',macro('female','young','asian',0,-.1,0,.95)+[('head/head-oval',.35),('mouth/mouth-scale-horiz-decr',.05)]),
+ ('kr_x',macro('female','young','asian',0,.10,0,.45,mix={'young':.62,'old':.38})+[('head/head-round',.20)]+CK('bones-incr',.2)),
+ ('kr_o',macro('male','old','asian',-.4,-.3,0,.35)+CK('volume-decr',.35)+CK('bones-incr',.3)+E('bag-incr',.3)),
+ ('kr_p',macro('female','old','asian',-.4,-.1,0,.3)+CK('volume-decr',.2)+E('bag-incr',.3)),
+ ('kr_k',macro('female','child','asian',0,0,0,.6,mix={'child':.85,'young':.15})+[('head/head-round',.2)]),
 ]
 if __name__=='__main__':
     apA,_,_=fit(vA);PA=apA(vA,W);avg=PA[HV]
@@ -86,17 +87,14 @@ if __name__=='__main__':
     neckm=ss(-.05,-.095,y)
     out={}
     MEN=('kr_a','kr_b','kr_c','kr_d','kr_e','kr_f','kr_g','kr_h','kr_o')
-    LP=dict(kr_a=.70,kr_b=.55,kr_c=.95,kr_d=.60,kr_e=.95,kr_f=.80,kr_g=1.,kr_h=.75,kr_o=.9,us_a=.45,us_b=.6,us_c=0) # 입술 두께를 줄이는 정도
-    NW=dict(kr_a=.55,kr_b=.15,kr_c=.25,kr_d=.35,kr_e=.45,kr_f=.65,kr_g=.15,kr_h=.20,kr_o=.3,us_a=.25,us_b=.1) # 콧방울과 코끝을 좁히는 정도
-    # v1.1: 볼살을 빼고 광대·눈썹뼈·턱을 세운다. 얼굴 폭은 재어 둔 한국 남자 평균(광대 사이 약 148mm)에 맞춘다
-    LEAN=dict(kr_a=1.,kr_b=.75,kr_c=.95,kr_d=.65,kr_e=1.05,kr_f=1.,kr_g=.85,kr_h=.9,kr_o=.5,us_a=.95,us_b=.85,us_c=.8)
-    def BONE(n):
-        k=LEAN.get(n,0)
-        if not k:return []
-        return [('head/head-fat-decr',.50*k),('eyebrows/eyebrows-trans-forward',.55*k),('eyebrows/eyebrows-trans-down',.18*k),('chin/chin-bones-incr',.30*k),('chin/chin-prominent-incr',.18*k),('neck/neck-scale-horiz-incr',.25*k),('mouth/mouth-laugh-lines-in',.35*k),('mouth/mouth-angles-down',.10*k),('mouth/mouth-philtrum-volume-incr',.15*k)]+CK('volume-decr',.38*k)+CK('bones-incr',.22*k)+CK('inner-decr',.25*k)+E('height2-decr',.10*k)+E('push2-in',.25*k)
-    NAR=dict(kr_a=.935,kr_b=.94,kr_c=.955,kr_d=.955,kr_e=.95,kr_f=.95,kr_g=.93,kr_h=.965,kr_o=.96,us_a=.935,us_b=.95,us_c=.94)
-    # 입술을 얇게, 코끝과 콧방울을 덜 뭉툭하게, 콧대를 조금 세우고 눈두덩을 살짝 도톰하게
-    ANG=lambda n:BONE(n)+([('mouth/mouth-upperlip-volume-decr',1.05*LP[n]),('mouth/mouth-lowerlip-volume-decr',.70*LP[n]),('mouth/mouth-upperlip-height-decr',1.0*LP[n]),('mouth/mouth-lowerlip-height-decr',.55*LP[n]),('mouth/mouth-scale-depth-decr',.55*LP[n]),('mouth/mouth-scale-vert-decr',.28*LP[n]),('mouth/mouth-upperlip-middle-up',-.0*LP[n])] if n in LP else [])+([('nose/nose-point-width-decr',.80*NW[n]),('nose/nose-volume-decr',.55*NW[n]),('nose/nose-width3-decr',.45*NW[n]),('nose/nose-width2-decr',.25+.35*NW[n]),('nose/nose-width1-decr',.20+.25*NW[n]),('nose/nose-nostrils-width-decr',.35*NW[n])] if n in NW else [])+([('nose/nose-greek-incr',.18),('mouth/mouth-philtrum-volume-incr',.25)]+E('height2-decr',.10)+E('height1-decr',.12)+E('eyefold-convex',.18) if n in MEN else [])
+    NAR=dict(kr_a=.95,kr_b=.96,kr_c=.965,kr_d=.96,kr_e=.96,kr_f=.955,kr_g=.955,kr_h=.965,kr_o=.97,us_a=.955,us_b=.965,us_c=.955,kr_w=.935,kr_x=.95)
+    # 사람마다 다른 정도: 콧대, 콧방울, 입술, 눈, 턱
+    VAR=dict(kr_a=(1.,1.,.9,1.,1.),kr_b=(.7,.6,1.1,.9,.8),kr_c=(.9,.7,.8,.8,.8),kr_d=(.8,.9,1.1,1.2,1.),kr_e=(1.1,.8,.7,.8,.9),kr_f=(1.1,1.1,.9,1.1,1.1),kr_g=(.8,.6,.7,.7,.7),kr_h=(.9,.8,1.,1.05,1.1),kr_o=(.7,.4,.5,.4,.4),us_a=(.2,.7,.7,.5,.7),us_b=(.2,.5,.6,.4,.6),us_c=(.5,.5,.0,.5,.7),kr_w=(.7,1.,1.,1.,.9),kr_x=(.6,.6,.7,.6,.5),kr_p=(.4,.4,.4,.3,.3),kr_k=(.2,.5,.6,.6,.4))
+    def ANG(n):
+        b,w,l,e,j=VAR[n];K=n[:2]=='kr'
+        return [('nose/nose-greek-incr',.55*b),('nose/nose-hump-decr',.20*b),('nose/nose-width1-decr',.30*b),('nose/nose-width2-decr',.45*w),('nose/nose-width3-decr',.55*w),('nose/nose-point-width-decr',.60*w),('nose/nose-nostrils-width-decr',.40*w),('nose/nose-flaring-decr',.45*w),('nose/nose-volume-decr',.30*w),('nose/nose-base-up',.18*b),('nose/nose-point-up',.10*b),
+          ('mouth/mouth-trans-up',.28*l),('mouth/mouth-scale-horiz-incr',.22*l),('mouth/mouth-cupidsbow-incr',.35*l),('mouth/mouth-scale-depth-decr',(.62 if K else .3)*l),('mouth/mouth-upperlip-volume-decr',(.85 if K else .1)*l),('mouth/mouth-upperlip-height-decr',(.45 if K else 0)*l),('mouth/mouth-lowerlip-volume-decr',(.55 if K else .18)*l),('mouth/mouth-lowerlip-height-decr',(.20 if K else 0)*l),('mouth/mouth-philtrum-volume-decr',.10*l),('mouth/mouth-angles-up',.10*l),
+          ('chin/chin-width-decr',.22*j),('chin/chin-prominent-incr',.22*j),('chin/chin-prognathism-decr',.15*j),('chin/chin-bones-incr',.18*j),('head/head-fat-decr',.30*j),('forehead/forehead-temple-incr',.12*j)]+E('scale-incr',.22*e)+E('height2-incr',.12*e)+E('height1-incr',.10*e)+E('bag-decr',.45*e)+CK('volume-decr',.14*j)+CK('bones-incr',.10*j)+([('neck/neck-scale-horiz-incr',.30),('eyebrows/eyebrows-trans-forward',.20 if K else .05),('eyebrows/eyebrows-trans-down',.14),('head/head-square',.16),('chin/chin-width-incr',.16),('chin/chin-height-incr',.12)] if n not in('kr_w','kr_x','kr_p','kr_k','kr_o') else [])
     for nme,mods in HEADS:
         v=human(mods+ANG(nme));jh=joint(v,'head____head');hs=S*(1.0 if nme!='kr_k' else 1.12)
         if nme in('kr_w','kr_x','kr_p'):hs*=1.03
