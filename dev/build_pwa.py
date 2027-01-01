@@ -2,7 +2,7 @@
 """설치되는 앱(PWA)판을 만든다: src + pwa → index.html, sw.js, manifest.webmanifest, VERSION, versions/
 쓰는 법: python3 dev/build_pwa.py dev/src dev/pwa ."""
 import sys, os, json, hashlib, re
-VER = '2.2.0'; TAG = 'v2.2'; AD = 'a12'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
+VER = '2.3.0'; TAG = 'v2.3'; AD = 'a12'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
 SRC, PWA, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
 URL = 'https://aaronkyung-a11y.github.io/korea-1129/'
 
@@ -13,7 +13,7 @@ def wr(p, s):
     os.makedirs(os.path.dirname(os.path.join(OUT, p)) or OUT, exist_ok=True); open(os.path.join(OUT, p), 'w', encoding='utf8').write(s)
 def one(s, a, b):
     assert s.count(a) == 1, (s.count(a), a[:80]); return s.replace(a, b)
-JS = '08-assets 10-core 20-gfx 24-scan 26-motion 28-body 30-soldier 35-guns 36-reload 40-world 50-combat 52-crowd 60-player 70-ui 80-chapters 82-chapters 84-chapters 85-extra 85-more 87-field 87a-open 87b-nak 87c-north 87d-winter 87e-51 87f-hill 87z-order 86-thumb 86b-thumb @88-app 90-main'.split()
+JS = '08-assets 10-core 20-gfx 24-scan 26-motion 28-body 30-soldier 35-guns 36-reload 40-world 50-combat 52-crowd 60-player 70-ui 80-chapters 82-chapters 84-chapters 85-extra 85-more 87-field 87a-open 87b-nak 87c-north 87d-winter 87e-51 87f-hill 87g-more 87z-order 86-thumb 86b-thumb @88-app 90-main'.split()
 _miss = [f for f in os.listdir(SRC) if f.endswith('.js') and f[:-3] not in JS]
 assert not _miss, _miss
 js = '\n'.join(rd(f"{PWA if n[0] == '@' else SRC}/{n.lstrip('@')}.js") for n in JS)
