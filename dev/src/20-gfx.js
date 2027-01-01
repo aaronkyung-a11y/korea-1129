@@ -240,7 +240,7 @@ const FSL=(()=>{const a=THREE.ShaderChunk.lights_fragment_begin,k='directLight.c
   /* 첫 번째(방향 빛)만 바꾼다 */const d=a.indexOf('NUM_DIR_LIGHTS'),i2=a.indexOf(k,d),j2=a.indexOf(') : 1.0;',i2);return a.slice(0,i2)+'directLight.color *= ( directLight.visible && receiveShadow ) ? farSh(getShadow('+a.slice(i2+k.length,j2)+'), vDirectionalShadowCoord[ i ].xyz / vDirectionalShadowCoord[ i ].w) : 1.0;'+a.slice(j2+8)})();
 const FSF=`uniform sampler2D uFS;uniform mat4 uFM;uniform float uFk;uniform vec4 uFP;
 #ifdef USE_SHADOWMAP
-float farSh(float n,vec3 c){if(uFk<.5)return n;vec2 e=abs(c.xy-.5)*2.;float k=smoothstep(.84,.98,max(e.x,e.y));if(k<=0.)return n;vec4 q=uFM*vec4(vWP+vec3(0.,.35,0.)+uSun*.55,1.);if(q.x<.005||q.y<.005||q.x>.995||q.y>.995||q.z>1.)return mix(n,1.,k);
+float farSh(float n,vec3 c){if(uFk<.5)return n;vec2 e=abs(c.xy-.5)*2.;float k=smoothstep(.84,.98,max(e.x,e.y));if(k<=0.)return n;vec3 gn=normalize(cross(dFdx(vWP),dFdy(vWP)));if(dot(gn,cameraPosition-vWP)<0.)gn=-gn;/* 비스듬한 비탈에 줄무늬가 지지 않게 면의 바깥으로 물린다 */vec4 q=uFM*vec4(vWP+vec3(0.,.35,0.)+uSun*.55+gn*uFP.w*2.4*(1.-abs(dot(gn,uSun))),1.);if(q.x<.005||q.y<.005||q.x>.995||q.y>.995||q.z>1.)return mix(n,1.,k);
  vec2 u=q.xy/uFP.xy-.5,w=fract(u),o=(floor(u)+.5)*uFP.xy;float z=q.z-.25*uFP.z;w=w*w*(3.-2.*w);
  float a=step(z,unpackRGBAToDepth(texture2D(uFS,o))),b=step(z,unpackRGBAToDepth(texture2D(uFS,o+vec2(uFP.x,0.)))),d=step(z,unpackRGBAToDepth(texture2D(uFS,o+vec2(0.,uFP.y)))),f=step(z,unpackRGBAToDepth(texture2D(uFS,o+uFP.xy)));return mix(n,mix(mix(a,b,w.x),mix(d,f,w.x),w.y),k);}
 #endif
@@ -335,12 +335,12 @@ const POST={u:{t:{value:null},b1:{value:null},b2:{value:null},uExp:{value:1},uTi
  POST.ao=sm({t:{value:null},d:{value:new THREE.Vector2()},uP:{value:new THREE.Vector4()},uR:{value:1}},`uniform sampler2D t;uniform vec2 d;uniform vec4 uP;uniform float uR;
   float zv(vec2 u){float z=texture2D(t,u).r;return uP.x*uP.y/(uP.y-z*(uP.y-uP.x));}
   vec3 pv(vec2 u,float z){return vec3((u*2.-1.)*uP.zw*z,-z);}
-  void main(){float z=zv(v);if(z>90.){gl_FragColor=vec4(1.,1.,0.,1.);return;}vec3 p=pv(v,z);vec2 e=d*1.;
-   float zr=zv(v+vec2(e.x,0.)),zl=zv(v-vec2(e.x,0.)),zu=zv(v+vec2(0.,e.y)),zd=zv(v-vec2(0.,e.y));
-   vec3 dx=abs(zr-z)<abs(z-zl)?pv(v+vec2(e.x,0.),zr)-p:p-pv(v-vec2(e.x,0.),zl),dy=abs(zu-z)<abs(z-zd)?pv(v+vec2(0.,e.y),zu)-p:p-pv(v-vec2(0.,e.y),zd);vec3 n=normalize(cross(dx,dy));
+  void main(){/* 깊이 칸의 한가운데에 맞춘다: 칸 모서리에 걸치면 비탈에 줄무늬가 진다 */vec2 c0=(floor(v/d+.25)+.5)*d;float z=zv(c0);if(z>90.){gl_FragColor=vec4(1.,1.,0.,1.);return;}vec3 p=pv(c0,z);vec2 e=d*1.;
+   float zr=zv(c0+vec2(e.x,0.)),zl=zv(c0-vec2(e.x,0.)),zu=zv(c0+vec2(0.,e.y)),zd=zv(c0-vec2(0.,e.y));
+   vec3 dx=abs(zr-z)<abs(z-zl)?pv(c0+vec2(e.x,0.),zr)-p:p-pv(c0-vec2(e.x,0.),zl),dy=abs(zu-z)<abs(z-zd)?pv(c0+vec2(0.,e.y),zu)-p:p-pv(c0-vec2(0.,e.y),zd);vec3 n=normalize(cross(dx,dy));
    float R=mix(.55,1.5,clamp(z/30.,0.,1.));vec2 rs=min(vec2(R)/(z*uP.zw)*.5,vec2(.16,.3));if(rs.y<d.y*1.5){gl_FragColor=vec4(1.,z/90.,0.,1.);return;}
    float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.28318,o=0.;
-   for(int i=0;i<SMP;i++){float k=(float(i)+.5)/float(SMP),g=a+float(i)*2.39996;vec2 u=v+vec2(cos(g),sin(g))*rs*(k*.94+.06);float q=zv(u);vec3 w=pv(u,q)-p;float l=dot(w,w);o+=max(dot(w,n)-.012-.0022*z,0.)/(l+.012)*smoothstep(R*R*1.6,R*R*.25,l)*sqrt(l+.0001);}
+   for(int i=0;i<SMP;i++){float k=(float(i)+.5)/float(SMP),g=a+float(i)*2.39996;vec2 u=c0+vec2(cos(g),sin(g))*rs*(k*.94+.06);u=(floor(u/d)+.5)*d;float q=zv(u);vec3 w=pv(u,q)-p;float l=dot(w,w);o+=max(dot(w,n)-.012-.0022*z,0.)/(l+.012)*smoothstep(R*R*1.6,R*R*.25,l)*sqrt(l+.0001);}
    gl_FragColor=vec4(clamp(1.-o*2.1/float(SMP),0.,1.),z/90.,0.,1.);}`);POST.ao.defines={SMP:OPT.q>1?14:9};
  POST.aob=sm({t:{value:null},d:{value:new THREE.Vector2()}},`uniform sampler2D t;uniform vec2 d;void main(){vec2 c=texture2D(t,v).rg;float s=c.r*.3,w=.3;for(int i=1;i<4;i++)for(int j=-1;j<2;j+=2){vec2 q=texture2D(t,v+d*float(i*j)).rg;float k=(i==1?.24:i==2?.16:.08)*max(0.,1.-abs(q.g-c.g)*90./(.12+c.g*4.));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,0.,1.);}`);
  /* 눈이 적응하듯: 화면을 크게 흐린 밝기를 얻어, 하늘은 눌러 주고 그늘은 살짝 들어 올린다 */
