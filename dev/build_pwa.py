@@ -2,7 +2,7 @@
 """설치되는 앱(PWA)판을 만든다: src + pwa → index.html, sw.js, manifest.webmanifest, VERSION, versions/
 쓰는 법: python3 dev/build_pwa.py dev/src dev/pwa ."""
 import sys, os, json, hashlib, re
-VER = '2.0.1'; TAG = 'v2.0'; AD = 'a12'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
+VER = '2.1.0'; TAG = 'v2.1'; AD = 'a12'  # AD: 그림 폴더. 그림이 바뀌면 이름을 올린다(옛 버전 화면이 그대로 열리도록)
 SRC, PWA, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
 URL = 'https://aaronkyung-a11y.github.io/korea-1129/'
 
