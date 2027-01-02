@@ -4,6 +4,11 @@ U.uScN.value=T.scann;
 MAT.flora=mat('leaf',{map:T.flora,alphaTest:.34,alphaToCoverage:true,side:THREE.DoubleSide,roughness:1},{TREE:1});
 MAT.tuft=mat('leaf',{map:T.flora,alphaTest:.34,alphaToCoverage:true,side:THREE.DoubleSide,roughness:1},{TILE:1});
 MAT.scan=mat('scan',{map:T.scan,roughness:1},{SNOWY:1});
+/* v3.0 나무 그림판: [갈래, u, v, du, dv, 너비/키, 밑동의 자리] */
+T.trees=AX.tex('trees.webp',{small:1,srgb:true,clamp:true,an:4});const TRJ={};AX.job(AX.bin('trees.json').then(b=>{for(const q of JSON.parse(new TextDecoder().decode(b)))(TRJ[q[0]]||(TRJ[q[0]]=[])).push(q.slice(1))}));
+MAT.tree=mat('tree',{map:T.trees,alphaTest:.34,alphaToCoverage:true,side:THREE.DoubleSide,roughness:1},{TILE:1,BILL:1});
+MAT.treeD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:T.trees,alphaTest:.45,side:THREE.DoubleSide});MAT.treeD.onBeforeCompile=s=>{s.uniforms.uSun=U.uSun;s.vertexShader='attribute vec4 aU;attribute vec3 aS;uniform vec3 uSun;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=vec2(aU.x+uv.x*aU.z,aU.y+(1.-uv.y)*aU.w);').replace('#include <begin_vertex>','#include <begin_vertex>\n{vec2 f_=normalize(uSun.xz+vec2(1e-4));transformed=vec3(f_.y,0.,-f_.x)*(position.x-aS.z)*aS.x+vec3(0.,position.y*aS.y,0.);}')};
+MAT.ring=[125,235].map((k,i)=>{const m=mat('ring',{map:MTN.blank,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1},{RK:k+'.',RH:(i?120:80)+'.'});return m});
 const GS={},FL={uv:{},pine:[],far:[]};
 AX.job(Promise.all([AX.bin('scan.bin'),AX.bin('scan.json')]).then(([b,j])=>{const J=JSON.parse(new TextDecoder().decode(j));FL.uv=J.uv;
   for(const k in J.m){const m=J.m[k],p=new Int16Array(b,m.o[0],m.n*3),n=new Int8Array(b,m.o[1],m.n*4),u=new Uint16Array(b,m.o[2],m.n*2),g=new THREE.BufferGeometry(),P=new Float32Array(m.n*3),N=new Float32Array(m.n*3),U_=new Float32Array(m.n*2);for(let i=0;i<m.n*3;i++)P[i]=p[i]/32767*m.s;for(let i=0;i<m.n;i++)for(let q=0;q<3;q++)N[i*3+q]=n[i*4+q]/127;for(let i=0;i<m.n*2;i++)U_[i]=u[i]/65535*(i&1&&k[0]!=='p'?1.6:1);/* 그림판은 2048×1280이고 자리표는 2048 기준이다 */
@@ -24,7 +29,7 @@ const bladeG=(()=>{const p=[],n=[],u=[],c=[],ix=[],N=[16,22,30][OPT.q];for(let i
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.keep=1;return g});
 MAT.blade=mat('blade',{side:THREE.DoubleSide,roughness:.9});
 function bladeMesh(n){const I=new THREE.InstancedMesh(bladeG(),MAT.blade,n);I.receiveShadow=true;I.castShadow=false;I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);return I}
-/* 땅빛에 맞춘 풀빛 */const bladeCol=(cc,h)=>{const dry=clamp((cc[0]/Math.max(cc[1],.001)-.80)/.34)*.85+h*.15,b=clamp((cc[0]+cc[1]+cc[2])/3/.10,.55,1.6);return[lerp(.082,.30,dry)*b,lerp(.118,.235,dry)*b,lerp(.030,.105,dry)*b]};
+/* 땅빛에 맞춘 풀빛 */const bladeCol=(cc,h)=>{const dry=clamp((cc[0]/Math.max(cc[1],.001)-.80)/.34)*.85+h*.15,b=clamp((cc[0]+cc[1]+cc[2])/3/.10,.55,1.6);return[lerp(.090,.30,dry)*b,lerp(.108,.235,dry)*b,lerp(.032,.105,dry)*b]};
 const tileOf=k=>{const v=FL.uv[k];return[v[0],v[1],v[2]-v[0],v[3]-v[1]]};
 /* 마른 정도에 맞는 풀 그림 */
 const TK_=['g0','g1','g2','g3','g_w'],TD_=['d0','d1','d2'];
